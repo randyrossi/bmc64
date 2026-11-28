@@ -539,7 +539,7 @@ Please consult the [official C64OS website](https://c64os.com/) for more informa
 
 The default Sid engine is 'ReSid' which more accurately reproduces the sound chip.
 
-You can switch between 6581 and 8580 models as well as turn on/off the filter.
+You can switch between 6581 and 8580 models as well as turn on/off the filter. With ReSid there is also a *8580 Digi Boost* option, which emulates the 8580 "Digifix" hardware mod so games that play samples through the volume register (e.g. Impossible Mission) are audible.
 
 On the Pi0/Pi2, only 'Fast' sampling method is enabled.
 

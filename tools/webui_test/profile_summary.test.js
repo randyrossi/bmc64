@@ -99,6 +99,8 @@ export function runTests() {
       ["REU", "16 MB"], ["Cart", "ide.crt"], ["Kernal", "JiffyDOS_C64"],
       ["SID", "8580 ×2"],
     ]);
+    eq(summarise("C64", "[C64]\nSidModel=2\n", null).extras
+         .map((x) => [x.key, x.value]), [["SID", "8580 Digi Boost"]], "digi boost");
     eq(summarise("C64", "[C64]\nREU=1\nKernalName=\"kernal\"\n", null).extras
          .map((x) => [x.key, x.value]), [["REU", "512 KB"]], "defaults left out");
   });

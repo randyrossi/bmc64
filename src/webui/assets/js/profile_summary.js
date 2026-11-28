@@ -185,7 +185,8 @@ function extras(key, vice, settings) {
   const kernal = vice.get("kernalname") || "";
   if (kernal && !/^kernal/i.test(kernal)) add("Kernal", fileLabel(kernal), kernal);
   if ((key === "c64" || key === "c128") && vice.has("sidmodel")) {
-    const model = int(vice.get("sidmodel"), 0) ? "8580" : "6581";
+    const sidModel = int(vice.get("sidmodel"), 0);
+    const model = sidModel === 2 ? "8580 Digi Boost" : sidModel ? "8580" : "6581";
     add("SID", int(vice.get("sidstereo"), 0) ? model + " ×2" : model);
   }
   if (key === "pet" && vice.has("videosize")) {

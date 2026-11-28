@@ -429,7 +429,9 @@ void profile_summary_parse(const char *machine, char *vice_text,
       }
    }
    if ((is_c64 || is_c128) && vice[V_SID_MODEL] != NULL) {
-      const char *model = int_value(vice[V_SID_MODEL], 0) ? "8580" : "6581";
+      int sid_model = int_value(vice[V_SID_MODEL], 0);
+      const char *model = sid_model == 2 ? "8580 Digi Boost"
+                        : sid_model ? "8580" : "6581";
       snprintf(value, sizeof(value), "%s%s", model,
                int_value(vice[V_SID_STEREO], 0) ? " x2" : "");
       add_extra(s, "SID", value);

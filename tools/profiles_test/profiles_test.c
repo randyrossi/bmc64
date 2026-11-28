@@ -1295,6 +1295,9 @@ static void test_summary_extras(void) {
              "REU=16 MB,Cart=ide.crt,Kernal=JiffyDOS_C64,SID=8580 x2");
    CHECK_STR(s->extras[0].file, "SD:/carts/C64/reu.bin");
    CHECK_STR(s->extras[1].file, "SD:/carts/C64/ide.crt");
+   CHECK_STR(extras_text(summarise("C64", "[C64]\nSidModel=2\nSidStereo=1\n",
+                                   NULL, NULL)),
+             "SID=8580 Digi Boost x2");
    CHECK_STR(extras_text(summarise("C64", "[C64]\nREU=1\nKernalName=\"kernal\"\n",
                                    NULL, NULL)),
              "REU=512 KB");

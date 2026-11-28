@@ -620,6 +620,7 @@ typedef enum {
 typedef enum {
    MENU_SID_MODEL_6581 = 0,
    MENU_SID_MODEL_8580,
+   MENU_SID_MODEL_8580D,
 } MenuSidModel;
 
 // Used as indices

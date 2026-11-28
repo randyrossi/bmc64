@@ -809,8 +809,29 @@ static int viceSidModelToBmcChoice(int viceModel) {
     return MENU_SID_MODEL_6581;
   case SID_MODEL_8580:
     return MENU_SID_MODEL_8580;
+  case SID_MODEL_8580D:
+    return MENU_SID_MODEL_8580D;
   default:
     return MENU_SID_MODEL_6581;
+  }
+}
+
+// 8580 Digi Boost is ReSid only. Hide it for other engines and fall back
+// to a plain 8580 if it was selected.
+static void update_sid_model_choices(void) {
+  static const char *resources[2] = { "SidModel", "Sid2Model" };
+  int engine;
+  resources_get_int("SidEngine", &engine);
+  int disable = engine != SID_ENGINE_RESID;
+
+  for (int i = 0; i < 2; i++) {
+    struct menu_item *item = sid_model_item[i];
+    if (!item) continue;
+    item->choice_disabled[MENU_SID_MODEL_8580D] = disable;
+    if (disable && item->value == MENU_SID_MODEL_8580D) {
+      item->value = MENU_SID_MODEL_8580;
+      resources_set_int(resources[i], SID_MODEL_8580);
+    }
   }
 }
 
@@ -893,12 +914,14 @@ void emux_add_sound_options(struct menu_item* parent) {
   // 6581 by default
   child = sid_model_item[0] =
     ui_menu_add_multiple_choice(MENU_SID_MODEL, parent, "SID Model");
-  child->num_choices = 2;
+  child->num_choices = 3;
   child->value = MENU_SID_MODEL_6581;
   strcpy(child->choices[MENU_SID_MODEL_6581], "6581");
   strcpy(child->choices[MENU_SID_MODEL_8580], "8580");
+  strcpy(child->choices[MENU_SID_MODEL_8580D], "8580 Digi Boost");
   child->choice_ints[MENU_SID_MODEL_6581] = SID_MODEL_6581;
   child->choice_ints[MENU_SID_MODEL_8580] = SID_MODEL_8580;
+  child->choice_ints[MENU_SID_MODEL_8580D] = SID_MODEL_8580D;
 
   // Filter on by default
   sid_filter_item =
@@ -958,12 +981,14 @@ void emux_add_sound_options(struct menu_item* parent) {
      // 6581 by default
      child = sid_model_item[1] =
        ui_menu_add_multiple_choice(MENU_SID2_MODEL, parent, "SID2 Model");
-     child->num_choices = 2;
+     child->num_choices = 3;
      child->value = MENU_SID_MODEL_6581;
      strcpy(child->choices[MENU_SID_MODEL_6581], "6581");
      strcpy(child->choices[MENU_SID_MODEL_8580], "8580");
+     strcpy(child->choices[MENU_SID_MODEL_8580D], "8580 Digi Boost");
      child->choice_ints[MENU_SID_MODEL_6581] = SID_MODEL_6581;
      child->choice_ints[MENU_SID_MODEL_8580] = SID_MODEL_8580;
+     child->choice_ints[MENU_SID_MODEL_8580D] = SID_MODEL_8580D;
   }
 
   int tmp_value;
@@ -975,6 +1000,7 @@ void emux_add_sound_options(struct menu_item* parent) {
   sid_model_item[0]->value = viceSidModelToBmcChoice(tmp_value);
   resources_get_int("Sid2Model", &tmp_value);
   sid_model_item[1]->value = viceSidModelToBmcChoice(tmp_value);
+  update_sid_model_choices();
 
   resources_get_int("SidFilters", &tmp_value);
   sid_filter_item->value = tmp_value;
@@ -1287,6 +1313,7 @@ int emux_handle_menu_change(struct menu_item* item) {
       return 1;
     case MENU_SID_ENGINE:
       resources_set_int("SidEngine", item->choice_ints[item->value]);
+      update_sid_model_choices();
       check_sid_options();
       return 1;
     case MENU_SID_MODEL:
