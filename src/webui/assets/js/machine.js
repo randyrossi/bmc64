@@ -23,6 +23,7 @@
 
 import * as api from "./api.js";
 import { machineLabel } from "./profiles_data.js";
+import { setC64Section } from "./profile_summary.js";
 
 // Nothing is offered until the device has answered.
 let current = { name: "", run: new Set(), basic: "" };
@@ -35,6 +36,7 @@ export function setMachine(status) {
     run: new Set((caps.run || []).map((t) => String(t).toLowerCase())),
     basic: caps.basic || "",
   };
+  setC64Section(caps.c64_section);
 }
 
 // Asks the device once; on failure the status polling fills it in later.

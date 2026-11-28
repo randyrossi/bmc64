@@ -102,9 +102,18 @@ int WebUiMachineCapsJson(char *out, unsigned size) {
   }
   run[used] = '\0';
 
+  // The vice.ini section the C64 keeps its settings in: the Pi 4 and 5 run
+  // x64sc, which uses [C64SC].
+#if RASPPI >= 4
+  const char *c64_section = "C64SC";
+#else
+  const char *c64_section = "C64";
+#endif
+
   int length = snprintf(out, size,
-                        "{\"settings\":\"%s\",\"run\":[%s],\"basic\":\"%s\"}",
-                        kMachine.settings, run, kMachine.basic);
+                        "{\"settings\":\"%s\",\"run\":[%s],\"basic\":\"%s\","
+                        "\"c64_section\":\"%s\"}",
+                        kMachine.settings, run, kMachine.basic, c64_section);
   if (length < 0 || (unsigned) length >= size) return -1;
   return length;
 }

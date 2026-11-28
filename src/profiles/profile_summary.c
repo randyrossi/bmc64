@@ -112,9 +112,14 @@ static void value_found(void *ctx, const char *key, const char *value) {
    }
 }
 
-// The vice.ini section of each machine; Plus4Emu has no vice.ini.
+// The vice.ini section of each machine; Plus4Emu has no vice.ini. The Pi 4
+// and 5 run x64sc, whose settings VICE keeps under [C64SC].
 static const char *vice_section(const char *key) {
+#if defined(RASPPI) && RASPPI >= 4
+   if (strcmp(key, "c64") == 0) return "C64SC";
+#else
    if (strcmp(key, "c64") == 0) return "C64";
+#endif
    if (strcmp(key, "c128") == 0) return "C128";
    if (strcmp(key, "vic20") == 0) return "VIC20";
    if (strcmp(key, "plus4") == 0) return "PLUS4";

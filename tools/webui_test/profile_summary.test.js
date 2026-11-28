@@ -24,7 +24,7 @@
 // runTests() returns { passed, failed, log }.
 //
 
-import { machineKey, parseViceIni, summarise }
+import { machineKey, parseViceIni, setC64Section, summarise }
   from "../../src/webui/assets/js/profile_summary.js";
 
 export function runTests() {
@@ -90,6 +90,18 @@ export function runTests() {
     eq(summarise("VIC20", null, "port_1=0\nport_2=1\n").ports.map((p) => [p.port, p.none]),
        [[1, true]]);
     eq(summarise("Pet", null, "port_1=1\n").ports, []);
+  });
+
+  test("C64 section follows the device (x64sc on the Pi 4 and 5)", () => {
+    const ini = "[C64]\nSidModel=1\n[C64SC]\nSidModel=2\n";
+    eq(parseViceIni(ini, "C64").get("sidmodel"), "1", "C64 by default");
+    setC64Section("C64SC");
+    try {
+      eq(parseViceIni(ini, "C64/PAL/HDMI").get("sidmodel"), "2", "C64SC");
+    } finally {
+      setC64Section();
+    }
+    eq(parseViceIni(ini, "C64").get("sidmodel"), "1", "back to C64");
   });
 
   test("extras: REU, cartridge, kernal, SID", () => {

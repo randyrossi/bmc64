@@ -1,5 +1,6 @@
 ## 5.5.4 (pre-release)
   * Add *8580 Digi Boost* SID model to OSD menu #427
+  * Fix profile summaries (menu and Web UI) for Pi 4 and 5 models to correctly read C64 setting from the `[C64SC]` section of vice.ini
 
 ## 5.5.3 (pre-release)
   * Add directional repeat to BMC64 Updater menu

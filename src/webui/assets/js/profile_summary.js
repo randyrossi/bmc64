@@ -50,6 +50,12 @@ const PORT_CHOICES = [
 const VICE_SECTIONS = { c64: "C64", c128: "C128", vic20: "VIC20",
                         plus4: "PLUS4", pet: "PET" };
 
+// The C64's section as the device reports it ("caps" of /api/status): the
+// Pi 4 and 5 run x64sc, which keeps its settings under [C64SC].
+export function setC64Section(name) {
+  VICE_SECTIONS.c64 = String(name || "C64").toUpperCase();
+}
+
 // "C64/PAL/HDMI" gives "c64".
 export function machineKey(machine) {
   return String(machine || "").split("/")[0].trim().toLowerCase();
