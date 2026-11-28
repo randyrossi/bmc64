@@ -757,6 +757,9 @@ void menu_update_network_status(void);
 void menu_quick_func(int button_assignment);
 // Autostart a file on the main loop (see emu_autostart_interrupt).
 void menu_autostart(const char *path);
+// Attach or detach a disk, or detach the cartridge, on the main loop (see
+// emu_media_interrupt).
+void menu_media(int op, int unit, const char *path);
 
 // Turns warp on if Warp after boot is set. Called once boot warp is over.
 void menu_apply_warp_after_boot(void);

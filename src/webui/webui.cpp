@@ -30,7 +30,10 @@
 // POST /api/shutdown, POST /api/reset, GET /api/volumes, GET /api/fs/list, GET /api/fs/download,
 // POST /api/fs/upload, POST /api/fs/save, POST /api/fs/delete,
 // POST /api/fs/mkdir, POST /api/fs/rename, POST /api/fs/autostart,
+// POST /api/drive/attach, POST /api/drive/detach, POST /api/cart/detach,
 // GET /api/profiles/files, POST /api/profiles/start, POST /api/webui/disable.
+// docs/API.md is the contract for all of them; WEBUI_API_VERSION below says
+// when it changes incompatibly.
 //
 // When a PIN is configured, every request must carry HTTP Basic Auth
 // (Authorization: Basic base64(<user>:<pin>)); the username is ignored.
@@ -82,11 +85,20 @@ extern "C" void emu_power_interrupt(int power_off);
 extern "C" void emu_profile_start_interrupt(const char *id, int once);
 extern "C" const char *menu_profiles_start_error(void);
 extern "C" void menu_profiles_clear_start_error(void);
+// Queues a disk or cartridge change for the emulator main loop
+// (third_party/common/circle.h).
+extern "C" int emu_media_interrupt(int op, int unit, const char *path);
+#define WEBUI_MEDIA_DETACH_DISK 2  // EMU_MEDIA_DETACH_DISK
+#define WEBUI_MEDIA_DETACH_CART 3  // EMU_MEDIA_DETACH_CART
 // BTN_ASSIGN_RESET_HARD2 from third_party/common/circle.h: hard reset the
 // emulated machine with no on-screen confirmation dialog.
 #define WEBUI_QUICKFUNC_RESET_HARD 916
 
 #define WEBUI_LOG              "webui"
+// GET /api/status reports this as "api_version". Raise it only for a change
+// that can break an existing client: a removed or renamed endpoint,
+// parameter or field, or a changed meaning. Additions keep it (docs/API.md).
+#define WEBUI_API_VERSION      1
 #define WEBUI_PORT             80
 #define WEBUI_ALT_PORT         8080
 #define WEBUI_TASK_STACK       0x10000
@@ -289,25 +301,35 @@ void HandleStatus(CSocket *socket) {
   JsonText(menu_profiles_start_error(), profile_error, sizeof(profile_error));
 
   // What this machine's web UI can do (webui_machine.h).
-  char caps[256];
+  char caps[320];
   if (WebUiMachineCapsJson(caps, sizeof(caps)) < 0) {
     SendText(socket, 500, "Internal Server Error", "status encode error\n");
     return;
   }
 
-  char body[1024];
+  // The image in each drive (webui_fs.h). Up to four long paths, so it and
+  // the body are static: one request is handled at a time.
+  static char drives[4 * 1800];
+  if (WebUiFsDrivesJson(drives, sizeof(drives)) < 0) {
+    SendText(socket, 500, "Internal Server Error", "status encode error\n");
+    return;
+  }
+
+  static char body[sizeof(drives) + 1024];
   int length = snprintf(
       body, sizeof(body),
-      "{\"hostname\":\"%s\",\"version\":\"%s\",\"machine\":\"%s\","
+      "{\"api_version\":%d,"
+      "\"hostname\":\"%s\",\"version\":\"%s\",\"machine\":\"%s\","
       "\"model\":\"%s\",\"ip\":\"%s\",\"net_status\":%d,\"net_text\":\"%s\","
       "\"uptime_secs\":%u,\"soc_temp_c\":%s,\"throttled\":%s,"
       "\"profile_id\":\"%s\",\"profile_name\":\"%s\","
-      "\"profiles_in_use\":%s,\"profile_error\":\"%s\",\"caps\":%s}",
-      WEBUI_HOSTNAME, bmc64_version_string(), WebUiMachineGet()->name,
+      "\"profiles_in_use\":%s,\"profile_error\":\"%s\",\"caps\":%s,"
+      "\"drives\":%s}",
+      WEBUI_API_VERSION, WEBUI_HOSTNAME, bmc64_version_string(), WebUiMachineGet()->name,
       model != 0 ? model : "",
       have_ip ? ip : "", net_status, NetStatusText(net_status), uptime,
       soc_temp, throttled, profile->id, profile_name,
-      profiles_in_use() ? "true" : "false", profile_error, caps);
+      profiles_in_use() ? "true" : "false", profile_error, caps, drives);
   if (length < 0 || (unsigned) length >= sizeof(body)) {
     SendText(socket, 500, "Internal Server Error", "status encode error\n");
     return;
@@ -636,6 +658,51 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
 
   if (is_post && strcmp(target, "/api/fs/autostart") == 0) {
     WebUiFsAutostart(socket, query);
+    return FALSE;
+  }
+
+  if (is_post && strcmp(target, "/api/drive/attach") == 0) {
+    // Changes what the running program sees, so the same cross-site
+    // protection as /api/fs/save.
+    if (!HasHeader(request, "x-bmc64-web:")) {
+      SendText(socket, 403, "Forbidden", "missing X-BMC64-Web header\n");
+      return FALSE;
+    }
+    WebUiFsDriveAttach(socket, query);
+    return FALSE;
+  }
+
+  if (is_post && (strcmp(target, "/api/drive/detach") == 0 ||
+                  strcmp(target, "/api/cart/detach") == 0)) {
+    // Same cross-site protection as /api/drive/attach.
+    if (!HasHeader(request, "x-bmc64-web:")) {
+      SendText(socket, 403, "Forbidden", "missing X-BMC64-Web header\n");
+      return FALSE;
+    }
+    int op = WEBUI_MEDIA_DETACH_DISK;
+    int unit = 0;
+    if (strcmp(target, "/api/cart/detach") == 0) {
+      if (!WebUiMachineGet()->cart_detach) {
+        SendText(socket, 501, "Not Implemented",
+                 "not supported on this machine\n");
+        return FALSE;
+      }
+      op = WEBUI_MEDIA_DETACH_CART;
+    } else {
+      unit = WebUiFsDriveUnit(query);
+      if (unit < 0) {
+        SendText(socket, 400, "Bad Request", "unit must be 8 to 11\n");
+        return FALSE;
+      }
+    }
+    if (emu_media_interrupt(op, unit, "") != 0) {
+      SendText(socket, 503, "Service Unavailable",
+               "too many drive requests waiting\n");
+      return FALSE;
+    }
+    const char *ok = "{\"ok\":true}";
+    SendResponse(socket, 202, "Accepted", "application/json", ok,
+                 (unsigned) strlen(ok));
     return FALSE;
   }
 

@@ -45,6 +45,14 @@ extern "C" int circle_usb_stick_ready(int usb);
 // Queues a file for the emulator main loop to autostart (interrupt safe;
 // see third_party/common/ui.c).
 extern "C" void emu_autostart_interrupt(const char *path);
+// Queues a disk or cartridge change for the emulator main loop, and reads
+// back what each drive holds (third_party/common/circle.h).
+extern "C" int emu_media_interrupt(int op, int unit, const char *path);
+extern "C" void emu_get_disk_name(int unit, char *out, unsigned out_size);
+// EMU_MEDIA_ATTACH_DISK in third_party/common/circle.h.
+#define WEBUI_MEDIA_ATTACH_DISK 1
+// PENDING_EMU_AUTOSTART_MAX in third_party/common/circle.h.
+#define WEBUI_DISK_NAME_MAX 560
 
 using webhttp::CChunkedResponse;
 
@@ -131,6 +139,40 @@ void JsonString(CChunkedResponse *r, const char *s) {
     }
   }
   r->Write("\"");
+}
+
+// JsonString into out[*used..size), advancing *used. FALSE if it doesn't
+// fit (out is then unusable).
+boolean JsonStringTo(const char *s, char *out, unsigned size, unsigned *used) {
+  unsigned n = *used;
+  if (n + 1 >= size) return FALSE;
+  out[n++] = '"';
+  for (const unsigned char *p = (const unsigned char *) s; *p != '\0'; p++) {
+    unsigned char c = *p;
+    if (n + 7 >= size) return FALSE;  // longest: \u00XX
+    if (c == '"' || c == '\\') {
+      out[n++] = '\\';
+      out[n++] = (char) c;
+    } else if (c < 0x20) {
+      n += (unsigned) snprintf(out + n, size - n, "\\u%04x", c);
+    } else if (c < 0x80) {
+      out[n++] = (char) c;
+    } else {
+      unsigned cp = kCp850High[c - 0x80];
+      if (cp < 0x800) {
+        out[n++] = (char) (0xC0 | (cp >> 6));
+        out[n++] = (char) (0x80 | (cp & 0x3F));
+      } else {
+        out[n++] = (char) (0xE0 | (cp >> 12));
+        out[n++] = (char) (0x80 | ((cp >> 6) & 0x3F));
+        out[n++] = (char) (0x80 | (cp & 0x3F));
+      }
+    }
+  }
+  if (n + 1 >= size) return FALSE;
+  out[n++] = '"';
+  *used = n;
+  return TRUE;
 }
 
 void WriteDateTime(CChunkedResponse *r, const sd_time *t) {
@@ -290,6 +332,21 @@ boolean CiEqual(const char *a, const char *b) {
 
 // Only the image/program types this machine's Autostart accepts as-is
 // (webui_machine.cpp).
+// The emulator core opens files through stdio, so it needs the path with
+// its volume ("SD:/games/x.d64", "USB:/games/x.d64"). FALSE (after
+// answering 400) if it doesn't fit.
+boolean VolumePath(CSocket *socket, const char *clean, char *out,
+                   unsigned size) {
+  int n = clean[0] == '/'
+              ? snprintf(out, size, "%s:%s", circle_get_disk_volume(), clean)
+              : snprintf(out, size, "%s", clean);
+  if (n < 0 || (unsigned) n >= size) {
+    webhttp::SendText(socket, 400, "Bad Request", "path too long\n");
+    return FALSE;
+  }
+  return TRUE;
+}
+
 boolean IsAutostartable(const char *clean) {
   const char *dot = 0;
   for (const char *p = clean; *p != '\0'; p++) {
@@ -1134,15 +1191,8 @@ void WebUiFsAutostart(CSocket *socket, const char *query) {
     return;
   }
 
-  // Runs later on the emulator core, through stdio, so it gets the path
-  // with its volume ("SD:/games/x.d64", "USB:/games/x.d64").
   char volume_path[600];
-  if ((unsigned) (clean[0] == '/'
-                      ? snprintf(volume_path, sizeof(volume_path), "%s:%s",
-                                 circle_get_disk_volume(), clean)
-                      : snprintf(volume_path, sizeof(volume_path), "%s", clean)) >=
-      sizeof(volume_path)) {
-    webhttp::SendText(socket, 400, "Bad Request", "path too long\n");
+  if (!VolumePath(socket, clean, volume_path, sizeof(volume_path))) {
     return;
   }
   // Failures are only logged there.
@@ -1151,6 +1201,95 @@ void WebUiFsAutostart(CSocket *socket, const char *query) {
   const char *ok = "{\"ok\":true}";
   webhttp::SendResponse(socket, 202, "Accepted", "application/json", ok,
                         (unsigned) strlen(ok));
+}
+
+// ---- drives ----
+
+int WebUiFsDriveUnit(const char *query) {
+  char text[4];
+  if (!webhttp::QueryParam(query, "unit", text, sizeof(text))) return -1;
+  int unit = 0;
+  for (const char *p = text; *p != '\0'; p++) {
+    if (*p < '0' || *p > '9') return -1;
+    unit = unit * 10 + (*p - '0');
+  }
+  return (text[0] != '\0' && unit >= 8 && unit <= 11) ? unit : -1;
+}
+
+void WebUiFsDriveAttach(CSocket *socket, const char *query) {
+  int unit = WebUiFsDriveUnit(query);
+  if (unit < 0) {
+    webhttp::SendText(socket, 400, "Bad Request", "unit must be 8 to 11\n");
+    return;
+  }
+
+  char clean[560];
+  if (ResolveTarget(socket, query, clean, sizeof(clean), TRUE) != 0) {
+    return;
+  }
+  sd_info info;
+  if (sd_stat_info(clean, &info) != SD_OK || info.is_dir) {
+    webhttp::SendText(socket, 404, "Not Found", "no such file\n");
+    return;
+  }
+
+  char volume_path[600];
+  if (!VolumePath(socket, clean, volume_path, sizeof(volume_path))) {
+    return;
+  }
+  // The emulator decides whether it is a disk image it can use; "drives" in
+  // /api/status shows whether it was attached.
+  if (emu_media_interrupt(WEBUI_MEDIA_ATTACH_DISK, unit, volume_path) != 0) {
+    webhttp::SendText(socket, 503, "Service Unavailable",
+                      "too many drive requests waiting\n");
+    return;
+  }
+
+  const char *ok = "{\"ok\":true}";
+  webhttp::SendResponse(socket, 202, "Accepted", "application/json", ok,
+                        (unsigned) strlen(ok));
+}
+
+int WebUiFsDrivesJson(char *out, unsigned size) {
+  unsigned used = 0;
+  if (size < 2) return -1;
+  out[used++] = '[';
+  for (int unit = 8; unit <= 11; unit++) {
+    char name[WEBUI_DISK_NAME_MAX];
+    emu_get_disk_name(unit, name, sizeof(name));
+
+    // "SD:/games/x.d64" -> "SD", "/games/x.d64". A path with no volume is
+    // on the card.
+    char vol[24] = "";
+    const char *path = name;
+    const char *colon = strchr(name, ':');
+    const char *slash = strchr(name, '/');
+    if (colon != 0 && (slash == 0 || colon < slash) &&
+        (unsigned) (colon - name) < sizeof(vol)) {
+      memcpy(vol, name, (unsigned) (colon - name));
+      vol[colon - name] = '\0';
+      path = colon + 1;
+    } else if (name[0] != '\0') {
+      strncpy(vol, circle_get_disk_volume(), sizeof(vol) - 1);
+      vol[sizeof(vol) - 1] = '\0';
+    }
+
+    int n = snprintf(out + used, size - used, "%s{\"unit\":%d,\"vol\":",
+                     unit == 8 ? "" : ",", unit);
+    if (n < 0 || (unsigned) n >= size - used) return -1;
+    used += (unsigned) n;
+    if (!JsonStringTo(vol, out, size, &used)) return -1;
+    n = snprintf(out + used, size - used, ",\"path\":");
+    if (n < 0 || (unsigned) n >= size - used) return -1;
+    used += (unsigned) n;
+    if (!JsonStringTo(path, out, size, &used)) return -1;
+    if (used + 1 >= size) return -1;
+    out[used++] = '}';
+  }
+  if (used + 1 >= size) return -1;
+  out[used++] = ']';
+  out[used] = '\0';
+  return (int) used;
 }
 
 #endif  // BMC64_WEBUI

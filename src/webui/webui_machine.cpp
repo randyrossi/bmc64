@@ -54,17 +54,17 @@ const char *const kRunTypes[] = {
 // The listing editor only knows C64 BASIC V2 so far.
 const WebUiMachine kMachine = {
 #if defined(RASPI_C64)
-    "C64", "/settings.txt", kRunTypes, "v2",
+    "C64", "/settings.txt", kRunTypes, "v2", TRUE,
 #elif defined(RASPI_C128)
-    "C128", "/settings-c128.txt", kRunTypes, "",
+    "C128", "/settings-c128.txt", kRunTypes, "", TRUE,
 #elif defined(RASPI_VIC20)
-    "VIC20", "/settings-vic20.txt", kRunTypes, "",
+    "VIC20", "/settings-vic20.txt", kRunTypes, "", TRUE,
 #elif defined(RASPI_PLUS4)
-    "Plus4", "/settings-plus4.txt", kRunTypes, "",
+    "Plus4", "/settings-plus4.txt", kRunTypes, "", TRUE,
 #elif defined(RASPI_PLUS4EMU)
-    "Plus4Emu", "/settings-plus4emu.txt", kRunTypes, "",
+    "Plus4Emu", "/settings-plus4emu.txt", kRunTypes, "", FALSE,
 #elif defined(RASPI_PET)
-    "Pet", "/settings-pet.txt", kRunTypes, "",
+    "Pet", "/settings-pet.txt", kRunTypes, "", FALSE,
 #endif
 };
 
@@ -112,8 +112,9 @@ int WebUiMachineCapsJson(char *out, unsigned size) {
 
   int length = snprintf(out, size,
                         "{\"settings\":\"%s\",\"run\":[%s],\"basic\":\"%s\","
-                        "\"c64_section\":\"%s\"}",
-                        kMachine.settings, run, kMachine.basic, c64_section);
+                        "\"c64_section\":\"%s\",\"cart_detach\":%s}",
+                        kMachine.settings, run, kMachine.basic, c64_section,
+                        kMachine.cart_detach ? "true" : "false");
   if (length < 0 || (unsigned) length >= size) return -1;
   return length;
 }

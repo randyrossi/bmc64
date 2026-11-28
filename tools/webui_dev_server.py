@@ -244,6 +244,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_fs_rename(parsed.query)
         if path == "/api/fs/autostart":
             return self.api_fs_autostart(parsed.query)
+        if path in ("/api/drive/attach", "/api/drive/detach",
+                    "/api/cart/detach"):
+            return self.api_media(path, parsed.query)
         return self._send(404, "not found\n")
 
     def _drain_body(self):
@@ -301,6 +304,37 @@ class Handler(BaseHTTPRequestHandler):
     RESTART_UNTIL = 0.0
     BOOT_TIME = time.time() - 8123
     PROFILE_ERROR = ""
+    # What /api/drive/attach put in drives 8-11: unit -> (vol, path).
+    DRIVES = {}
+
+    def api_media(self, path, query):
+        """Like the device's /api/drive/attach, /api/drive/detach and
+        /api/cart/detach (webui.cpp): the drives show up in /api/status."""
+        self._drain_body()
+        if self.headers.get("X-BMC64-Web") != "1":
+            return self._send(403, "missing X-BMC64-Web header\n")
+        if path == "/api/cart/detach":
+            sys.stderr.write("  [mock] cartridge detached (no-op)\n")
+            return self._json(202, {"ok": True})
+        q = urllib.parse.parse_qs(query)
+        unit = (q.get("unit") or [""])[0]
+        if not re.fullmatch(r"[0-9]{1,2}", unit) or not 8 <= int(unit) <= 11:
+            return self._send(400, "unit must be 8 to 11\n")
+        unit = int(unit)
+        if path == "/api/drive/detach":
+            type(self).DRIVES.pop(unit, None)
+            sys.stderr.write("  [mock] drive %d detached\n" % unit)
+            return self._json(202, {"ok": True})
+        rel = (q.get("path") or [""])[0]
+        target = safe_join(ARGS.root, rel)
+        if target is None or rel in ("", "/"):
+            return self._send(400, "bad path\n")
+        if not os.path.isfile(target):
+            return self._send(404, "no such file\n")
+        vol = (q.get("vol") or ["SD"])[0] or "SD"
+        type(self).DRIVES[unit] = (vol, "/" + rel.lstrip("/"))
+        sys.stderr.write("  [mock] drive %d <- %s\n" % (unit, target))
+        return self._json(202, {"ok": True})
 
     def api_profiles_start(self, query):
         if self.headers.get("X-BMC64-Web") != "1":
@@ -403,7 +437,11 @@ class Handler(BaseHTTPRequestHandler):
                 "profiles_in_use": os.path.isfile(
                     os.path.join(ARGS.root, "profiles", "active.txt")),
             }
+        drives = [{"unit": u, "vol": type(self).DRIVES.get(u, ("", ""))[0],
+                   "path": type(self).DRIVES.get(u, ("", ""))[1]}
+                  for u in range(8, 12)]
         self._json(200, {
+            "api_version": 1,
             "hostname": "bmc64-dev",
             "version": "5.1.2",
             "machine": "C64",
@@ -416,6 +454,15 @@ class Handler(BaseHTTPRequestHandler):
             "throttled": int(ARGS.throttled, 0),
             **profile,
             "profile_error": type(self).PROFILE_ERROR,
+            "caps": {
+                "settings": "/settings.txt",
+                "run": ["d64", "d71", "d81", "d82", "g64", "x64", "t64",
+                        "tap", "prg", "p00", "crt"],
+                "basic": "v2",
+                "c64_section": "C64",
+                "cart_detach": True,
+            },
+            "drives": drives,
         })
 
     def api_volumes(self):

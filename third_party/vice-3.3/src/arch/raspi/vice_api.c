@@ -236,6 +236,10 @@ void emux_detach_disk(int unit) {
   file_system_detach_disk(unit);
 }
 
+const char *emux_get_disk_name(int unit) {
+  return file_system_get_disk_name(unit);
+}
+
 void emux_detach_cart(int bank) {
   // Ignore bank for vice
   cartridge_detach_image(CARTRIDGE_NONE);

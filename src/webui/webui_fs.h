@@ -90,4 +90,19 @@ bool WebUiFsIsProfileFile(const char *clean);
 // menu's Autostart. Answers 202 once queued; the outcome isn't reported.
 void WebUiFsAutostart(CSocket *socket, const char *query);
 
+// The unit=8..11 query parameter, or -1 if missing or out of range.
+int WebUiFsDriveUnit(const char *query);
+
+// POST /api/drive/attach?unit=8&vol=SD&path=/dir/file.d64  -> queue the
+// disk image to be attached to drive 8-11, like the menu's Attach Disk:
+// no autostart, no reset. Answers 202 once queued, 503 if the queue is
+// full; "drives" in GET /api/status shows the outcome.
+void WebUiFsDriveAttach(CSocket *socket, const char *query);
+
+// Writes the "drives" JSON array for GET /api/status: one
+// {"unit":8,"vol":"SD","path":"/dir/file.d64"} per drive 8-11, with empty
+// vol and path when no image is attached. Returns its length, or -1 if it
+// doesn't fit.
+int WebUiFsDrivesJson(char *out, unsigned size);
+
 #endif

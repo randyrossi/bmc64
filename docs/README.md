@@ -16,6 +16,7 @@
 - [Input & GPIO](USER_GUIDE.md#input--gpio)
 - [Networking](NETWORKING.md)
 - [Web UI](WEBUI.md)
+- [Web API](API.md)
 - [Profiles](PROFILES.md)
 - [Optimising BMC64](OPTIMISING.md)
 - [FAQ](FAQ.md)

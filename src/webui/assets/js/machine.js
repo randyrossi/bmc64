@@ -26,7 +26,7 @@ import { machineLabel } from "./profiles_data.js";
 import { setC64Section } from "./profile_summary.js";
 
 // Nothing is offered until the device has answered.
-let current = { name: "", run: new Set(), basic: "" };
+let current = { name: "", run: new Set(), basic: "", cartDetach: false };
 
 // Takes the machine from a /api/status answer.
 export function setMachine(status) {
@@ -35,6 +35,7 @@ export function setMachine(status) {
     name: (status && status.machine) || "",
     run: new Set((caps.run || []).map((t) => String(t).toLowerCase())),
     basic: caps.basic || "",
+    cartDetach: caps.cart_detach === true,
   };
   setC64Section(caps.c64_section);
 }
@@ -56,6 +57,9 @@ export const machineDisplayName = () => machineLabel(current.name) || "machine";
 
 // Whether Autostart accepts files with this extension.
 export const canRun = (ext) => current.run.has(String(ext).toLowerCase());
+
+// Whether the cartridge can be detached from the web UI on this machine.
+export const canDetachCart = () => current.cartDetach;
 
 // Whether the BASIC listing editor works on this machine.
 export const hasBasicEditor = () => current.basic !== "";

@@ -900,6 +900,15 @@ void emux_detach_disk(int unit) {
   emux_enable_drive_status(0, drive_led_colors);
 }
 
+// plus4emu doesn't report its disk file names; every attach and detach
+// goes through the menu, which records them.
+const char *emux_get_disk_name(int unit) {
+  if (unit < 8 || unit > 11 || attached_disk_name[unit - 8][0] == '\0') {
+    return NULL;
+  }
+  return attached_disk_name[unit - 8];
+}
+
 int emux_attach_tape_image(char *filename) {
   is_tape_seeking = 0;
   is_tape_motor = 0;

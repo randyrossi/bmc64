@@ -200,7 +200,9 @@ a:hover { text-decoration: underline; }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  /* At most two columns (2x2 on a wide window), one when narrower than
+     two 280px cards. */
+  grid-template-columns: repeat(auto-fit, minmax(max(280px, calc((100% - 18px) / 2)), 1fr));
   gap: 18px;
 }
 
@@ -232,6 +234,15 @@ a:hover { text-decoration: underline; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; word-break: break-word; }
+
+.drives { display: grid; grid-template-columns: auto 1fr auto; gap: 7px 14px; align-items: center; }
+.drives .unit { color: var(--muted); }
+.drives .img { word-break: break-word; }
+.drives .img.empty { color: var(--dim); }
+.drives .btn, .drives-cart .btn { padding: 3px 10px; font-size: 12.5px; }
+.drives-cart { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--muted); }
+#d-drives-card .fb-note { margin: 12px 0 0; }
+#drive-msg:empty { display: none; }
 
 .v-ok { color: var(--green); }
 .v-warn { color: var(--amber); }

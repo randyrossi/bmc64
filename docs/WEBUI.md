@@ -10,6 +10,10 @@ The server runs on the Raspberry Pi's networking core, not the core emulation co
 but it is still recommended to have it disabled if not in use. See
 [Optimising BMC64](OPTIMISING.md) for its effect on performance.
 
+Other programs can use the same HTTP API the page uses, for example to copy
+games to the card and start them, or to swap disks while a game runs. See
+[API.md](API.md).
+
 ## What it does
 
 ### Dashboard
@@ -20,6 +24,9 @@ but it is still recommended to have it disabled if not in use. See
 - Raspberry Pi power / throttling health: under-voltage (now and since boot)
   and CPU throttling (now and since boot).
 - SD-card free space.
+- **Drives**: the disk image in each of drives 8 to 11, with a **Detach**
+  button for each, and **Detach cartridge** (C64, C128, VIC-20 and Plus/4;
+  like the menu item, it may reset the machine).
 
 ### Reboot
 
@@ -52,13 +59,19 @@ gets a button under **Files** in the sidebar (reload the page, or press
 Refresh, after plugging one in); the dashboard shows a storage bar for each.
 Every file action works on the sticks; config files are editable and
 protected on the SD card only. Click a folder to open it. Every file and folder has an
-**Actions** button that opens a menu of what applies to it: **Autostart**, **Edit…**,
+**Actions** button that opens a menu of what applies to it: **Autostart**,
+**Attach to drive 8**, **Attach to drive…**, **Edit…**,
 **Edit listing…**, **Download**, **Rename…** and **Delete**. Clicking a file's name does its main
 action: it runs a disk, tape or program, edits a config file, and does nothing
 for other files. On a phone the size and date are shown under the name so the
 Actions button always fits.
 
 - **Download** any file.
+- **Attach to drive 8** (or **Attach to drive…** for 9 to 11) puts a disk
+  image in that drive without a reset or autostart, like **Attach Disk** in
+  the menu, so you can change disks while a program runs. The page checks
+  that the drive took it; the dashboard's **Drives** card shows what is in
+  each drive.
 - **Upload…** files into the current folder. If a file of the same name already
   exists you are asked to confirm before it is overwritten. Uploaded files
   keep their original modified date and time from your PC.
@@ -307,6 +320,8 @@ warning and does not stop the server starting.
 | `POST /api/fs/rename` | renames a real file or folder in place (same rules as `mkdir`; `to=` is the new bare name); `GET /api/fs/list` marks the entries the device would refuse to rename or delete with `"protected": true` |
 | `POST /api/reboot`, `POST /api/shutdown` | logs and does nothing (same required `X-BMC64-Web` header as the device) |
 | `POST /api/reset` | logs and does nothing |
+| `POST /api/drive/attach`, `POST /api/drive/detach` | records the disk (the file must exist under `--root`) and shows it in `drives` of `/api/status`; same `unit` rules and required `X-BMC64-Web` header as the device |
+| `POST /api/cart/detach` | logs and does nothing (same required `X-BMC64-Web` header as the device) |
 | `POST /api/webui/disable` | actually stops the dev server, like the device |
 
 ### Options

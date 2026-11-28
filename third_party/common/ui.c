@@ -134,6 +134,22 @@ static volatile int pending_emu_profile_start;
 static volatile int pending_emu_safe_mode;
 // Set by emu_power_interrupt(): 1 to reboot, 2 to power off.
 static volatile int pending_emu_power;
+// FIFO of emu_media_interrupt() requests. Guarded by the circle lock;
+// consumed on the emulator main loop.
+struct pending_media {
+  int op;
+  int unit;
+  char path[PENDING_EMU_AUTOSTART_MAX];
+};
+static struct pending_media pending_emu_media[EMU_MEDIA_QUEUE_MAX];
+static int pending_emu_media_head;
+static volatile int pending_emu_media_count;
+// Each drive's attached image for emu_get_disk_name(). Written only by the
+// main loop, under the circle lock; refreshed every
+// DISK_NAME_REFRESH_FRAMES calls of ui_handle_toggle_or_quick_func.
+#define DISK_NAME_REFRESH_FRAMES 25
+static char disk_names[4][PENDING_EMU_AUTOSTART_MAX];
+static int disk_names_countdown;
 
 static int osd_active;
 // Set while a view outside the menu system owns the UI layer and key queue.
@@ -901,9 +917,30 @@ void ui_check_key(void) {
   ui_action_frame();
 }
 
+// Copies each drive's attached image into disk_names, taking the lock only
+// for a drive whose image changed.
+static void refresh_disk_names(void) {
+  for (int i = 0; i < 4; i++) {
+    const char *name = emux_get_disk_name(i + 8);
+    if (name == NULL) {
+      name = "";
+    }
+    if (strncmp(disk_names[i], name, PENDING_EMU_AUTOSTART_MAX - 1) != 0) {
+      circle_lock_acquire();
+      strncpy(disk_names[i], name, PENDING_EMU_AUTOSTART_MAX - 1);
+      disk_names[i][PENDING_EMU_AUTOSTART_MAX - 1] = '\0';
+      circle_lock_release();
+    }
+  }
+}
+
 void ui_handle_toggle_or_quick_func() {
   menu_profiles_check_delayed_autostart();
   overlay_check_network_address();
+  if (--disk_names_countdown <= 0) {
+    disk_names_countdown = DISK_NAME_REFRESH_FRAMES;
+    refresh_disk_names();
+  }
   if (pending_emu_safe_mode) {
     // Safe mode writes config.txt, cmdline.txt and /profiles/active.txt, so
     // it runs here on the main loop rather than in the key interrupt.
@@ -941,6 +978,15 @@ void ui_handle_toggle_or_quick_func() {
     pending_emu_autostart = 0;
     circle_lock_release();
     menu_autostart(path);
+  } else if (pending_emu_media_count) {
+    struct pending_media media;
+    circle_lock_acquire();
+    media = pending_emu_media[pending_emu_media_head];
+    pending_emu_media_head = (pending_emu_media_head + 1) % EMU_MEDIA_QUEUE_MAX;
+    pending_emu_media_count--;
+    circle_lock_release();
+    menu_media(media.op, media.unit, media.path);
+    refresh_disk_names();
   } else if (pending_emu_profile_start) {
     char id[PENDING_EMU_PROFILE_ID_MAX];
     circle_lock_acquire();
@@ -1886,6 +1932,38 @@ void emu_autostart_interrupt(const char *path) {
   strncpy(pending_emu_autostart_path, path, PENDING_EMU_AUTOSTART_MAX - 1);
   pending_emu_autostart_path[PENDING_EMU_AUTOSTART_MAX - 1] = '\0';
   pending_emu_autostart = 1;
+  circle_lock_release();
+}
+
+int emu_media_interrupt(int op, int unit, const char *path) {
+  circle_lock_acquire();
+  if (pending_emu_media_count == EMU_MEDIA_QUEUE_MAX) {
+    circle_lock_release();
+    return -1;
+  }
+  struct pending_media *media =
+      &pending_emu_media[(pending_emu_media_head + pending_emu_media_count) %
+                         EMU_MEDIA_QUEUE_MAX];
+  media->op = op;
+  media->unit = unit;
+  strncpy(media->path, path != NULL ? path : "", PENDING_EMU_AUTOSTART_MAX - 1);
+  media->path[PENDING_EMU_AUTOSTART_MAX - 1] = '\0';
+  pending_emu_media_count++;
+  circle_lock_release();
+  return 0;
+}
+
+void emu_get_disk_name(int unit, char *out, unsigned out_size) {
+  if (out_size == 0) {
+    return;
+  }
+  out[0] = '\0';
+  if (unit < 8 || unit > 11) {
+    return;
+  }
+  circle_lock_acquire();
+  strncpy(out, disk_names[unit - 8], out_size - 1);
+  out[out_size - 1] = '\0';
   circle_lock_release();
 }
 

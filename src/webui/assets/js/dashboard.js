@@ -18,13 +18,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Dashboard view and the Pi/system controls: status polling, hardware and
-// storage meters, and the reboot / shut down / hard reset / disable-web-UI
-// actions.
+// storage meters, the drives' disk images, and the reboot / shut down /
+// hard reset / disable-web-UI actions.
 //
 
 import { $, fmtUptime, fmtKB } from "./util.js";
 import * as api from "./api.js";
-import { machineDisplayName, setMachine } from "./machine.js";
+import { machineDisplayName, setMachine, canDetachCart } from "./machine.js";
 
 // ---- status polling (polite: back off on failure, pause when hidden) ----
 
@@ -130,6 +130,7 @@ async function pollStatus() {
     $("i-net").textContent = s.net_text || ("status " + s.net_status);
     $("i-ver").textContent = s.version ? "BMC64 v" + s.version : "—";
     $("i-uptime").textContent = fmtUptime(s.uptime_secs);
+    renderDrives(s.drives);
 
     if (rebooting) {
       rebooting = false;
@@ -156,6 +157,75 @@ async function pollStatus() {
 
 export function startStatusPolling() {
   pollStatus();
+}
+
+// Poll again shortly, to show the result of a queued change.
+export function pollStatusSoon() {
+  scheduleStatus(800);
+}
+
+// ---- drives ----
+
+// Drives 8-11 and their disk images, from "drives" in /api/status (left
+// out by devices too old to have it, which hides the card).
+function renderDrives(drives) {
+  const card = $("d-drives-card");
+  card.hidden = !Array.isArray(drives);
+  if (card.hidden) return;
+  const box = $("d-drives");
+  box.textContent = "";
+  for (const d of drives) {
+    const unit = document.createElement("span");
+    unit.className = "unit";
+    unit.textContent = "Drive " + d.unit;
+    const img = document.createElement("span");
+    img.className = "img" + (d.path ? "" : " empty");
+    img.textContent = d.path ? d.path.split("/").pop() : "empty";
+    if (d.path) img.title = (d.vol && d.vol !== "SD" ? d.vol + ":" : "") + d.path;
+    box.append(unit, img);
+    if (d.path) {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = "Detach";
+      b.title = "Detach " + img.textContent + " from drive " + d.unit;
+      b.addEventListener("click", () => detachDrive(d.unit, b));
+      box.appendChild(b);
+    } else {
+      box.appendChild(document.createElement("span"));
+    }
+  }
+  $("d-cart").hidden = !canDetachCart();
+}
+
+function driveMsg(text, err) {
+  $("drive-msg").className = "msg" + (err ? " err" : "");
+  $("drive-msg").textContent = text;
+}
+
+async function detachDrive(unit, button) {
+  button.disabled = true;
+  try {
+    await api.detachDisk(unit);
+    driveMsg("Detached drive " + unit + ".");
+  } catch (e) {
+    driveMsg("Could not detach drive " + unit + " — " + e.message, true);
+    button.disabled = false;
+    return;
+  }
+  pollStatusSoon();
+}
+
+async function detachCart() {
+  if (!confirm("Detach the cartridge?\n\nThis may reset the " +
+               machineDisplayName() + ".")) return;
+  $("d-cart-detach").disabled = true;
+  try {
+    await api.detachCart();
+    driveMsg("Cartridge detached.");
+  } catch (e) {
+    driveMsg("Could not detach the cartridge — " + e.message, true);
+  }
+  $("d-cart-detach").disabled = false;
 }
 
 // A storage bar for the SD card and each USB stick plugged in.
@@ -293,6 +363,7 @@ export function initDashboard() {
   $("nav-shutdown").addEventListener("click", doShutdown);
   $("qa-reset").addEventListener("click", doHardReset);
   $("qa-disable").addEventListener("click", disableWebUi);
+  $("d-cart-detach").addEventListener("click", detachCart);
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }

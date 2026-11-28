@@ -5189,6 +5189,36 @@ void menu_autostart(const char *path) {
   }
 }
 
+// Like the menu's Attach / Detach items, without their dialogs. Failures
+// are only logged; the caller reads the result back through
+// emu_get_disk_name().
+void menu_media(int op, int unit, const char *path) {
+  char buf[PENDING_EMU_AUTOSTART_MAX];
+  switch (op) {
+  case EMU_MEDIA_ATTACH_DISK:
+    if (unit < 8 || unit > 11) return;
+    strcpy(buf, path);
+    // VICE returns -1 on failure, plus4emu 1.
+    if (emux_attach_disk_image(unit, buf) != 0) {
+      printf("Attach to drive %d failed: %s\n", unit, buf);
+      attached_disk_name[unit - 8][0] = '\0';
+    } else {
+      snprintf(attached_disk_name[unit - 8], MAX_STR_VAL_LEN, "%s", buf);
+    }
+    break;
+  case EMU_MEDIA_DETACH_DISK:
+    if (unit < 8 || unit > 11) return;
+    emux_detach_disk(unit);
+    attached_disk_name[unit - 8][0] = '\0';
+    break;
+  case EMU_MEDIA_DETACH_CART:
+    // The bank is ignored by VICE; plus4emu (which needs one) never queues
+    // this (webui_machine.cpp).
+    emux_detach_cart(0);
+    break;
+  }
+}
+
 // These are called on the main loop
 void menu_quick_func(int button_assignment) {
   int value;

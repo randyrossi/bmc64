@@ -18,7 +18,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Every call to the device's /api/* endpoints lives here, so the other
-// modules deal only in plain values and ApiError.
+// modules deal only in plain values and ApiError. docs/API.md is the
+// contract; keep the two in step.
 //
 
 export class ApiError extends Error {
@@ -92,6 +93,21 @@ export const deleteFile = (vol, path, { recursive = false } = {}) =>
 
 export const autostart = (vol, path) =>
   post("/api/fs/autostart?" + fsQuery(vol, path));
+
+// ---- drives and cartridge ----
+// Queued for the emulator; "drives" in getStatus() shows the outcome.
+
+// Attach a disk image to drive `unit` (8-11) with no reset or autostart.
+export const attachDisk = (unit, vol, path) =>
+  post("/api/drive/attach?unit=" + unit + "&" + fsQuery(vol, path),
+       { headers: WEB_HEADER });
+
+export const detachDisk = (unit) =>
+  post("/api/drive/detach?unit=" + unit, { headers: WEB_HEADER });
+
+// Only where status.caps.cart_detach is true.
+export const detachCart = () =>
+  post("/api/cart/detach", { headers: WEB_HEADER });
 
 // Replace an editable config file with `text`.
 export const saveFile = (vol, path, text) =>

@@ -18,7 +18,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Files view: browse the SD card, upload, download, rename, delete, create
-// folders, autostart, and open the config-file and BASIC editors. Each row has one
+// folders, autostart, attach disk images to a drive, and open the
+// config-file and BASIC editors. Each row has one
 // "Actions" button that opens a menu of what applies to that entry;
 // clicking the name does the most common one (open a folder, run, edit).
 //
@@ -49,6 +50,11 @@ const extOf = (name) => (name.split(".").pop() || "").toLowerCase();
 function isRunnable(name) {
   return canRun(extOf(name));
 }
+
+// Disk images that can be attached to a drive; the emulator has the final
+// say, and the drive stays empty if it can't use the file.
+const DISK_TYPES = new Set(["d64", "d71", "d80", "d81", "d82", "g64", "x64"]);
+const isDiskImage = (name) => DISK_TYPES.has(extOf(name));
 
 // Disks, tapes and programs are autostarted, like the menu's Autostart item;
 // a cartridge image is attached (which resets the machine).
@@ -136,6 +142,10 @@ function rowActions(e, path) {
   const items = [];
   if (!e.dir && isRunnable(e.name)) {
     items.push({ label: runVerb(e.name), run: () => runFile(path, e.name) });
+  }
+  if (!e.dir && isDiskImage(e.name)) {
+    items.push({ label: "Attach to drive 8", run: () => attachFile(path, e.name, 8) });
+    items.push({ label: "Attach to drive…", run: () => attachFile(path, e.name) });
   }
   if (!e.dir && e.edit) {
     items.push({ label: "Edit…", run: () => editFile(path, e.name) });
@@ -392,6 +402,48 @@ async function runFile(path, name) {
     return;
   }
   $("fb-status").textContent = "Started " + name + ".";
+}
+
+// ---- attach to a drive ----
+
+// Attaches without a reset or autostart, for changing disks while a program
+// runs. The device only queues it, so status is read back to see whether it
+// went in. With no unit, asks for one.
+async function attachFile(path, name, unit) {
+  if (unit === undefined) {
+    const input = prompt("Attach “" + name + "” to which drive? (8, 9, 10 or 11)", "9");
+    if (input === null) return;
+    unit = Number(input.trim());
+    if (![8, 9, 10, 11].includes(unit)) {
+      showError("“" + input + "” is not a drive: use 8, 9, 10 or 11.");
+      return;
+    }
+  }
+  $("fb-status").className = "msg";
+  $("fb-status").textContent = "Attaching " + name + " to drive " + unit + "…";
+  try {
+    await api.attachDisk(unit, fbVol, path);
+  } catch (e) {
+    showError("Could not attach " + name + " — " + e.message);
+    return;
+  }
+  // The device checks its drives a few times a second.
+  for (let i = 0; i < 4; i++) {
+    await new Promise((r) => setTimeout(r, 600));
+    let status;
+    try {
+      status = await api.getStatus();
+    } catch (e) {
+      continue;
+    }
+    const drive = (status.drives || []).find((d) => d.unit === unit);
+    if (drive && drive.vol === fbVol && drive.path === path) {
+      $("fb-status").textContent = "Attached " + name + " to drive " + unit + ".";
+      return;
+    }
+  }
+  showError("Drive " + unit + " did not take " + name +
+            ". Check the drive is enabled and can read this kind of image.");
 }
 
 // ---- edit ----

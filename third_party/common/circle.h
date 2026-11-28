@@ -425,6 +425,22 @@ extern void emu_autostart_interrupt(const char *path);
 #define PENDING_EMU_PROFILE_ID_MAX 33
 extern void emu_profile_start_interrupt(const char *id, int once);
 
+// Disk and cartridge changes queued for the emulator main loop, as the
+// menu's Attach / Detach items do them; none resets the machine.
+// path is a full path including volume, as for emu_autostart_interrupt.
+// Interrupt safe. Requests run in the order queued; returns -1 if
+// EMU_MEDIA_QUEUE_MAX are already waiting.
+#define EMU_MEDIA_ATTACH_DISK 1
+#define EMU_MEDIA_DETACH_DISK 2
+#define EMU_MEDIA_DETACH_CART 3
+#define EMU_MEDIA_QUEUE_MAX 4
+extern int emu_media_interrupt(int op, int unit, const char *path);
+
+// Copies the path of the disk image in drive unit (8-11) into out, or ""
+// if none, as the main loop last saw it (it checks a few times a second
+// and after each queued change). Safe from any core.
+extern void emu_get_disk_name(int unit, char *out, unsigned out_size);
+
 // Ask emulator what the current gpio config index is.
 extern int emu_get_gpio_config(void);
 

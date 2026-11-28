@@ -253,6 +253,10 @@ int emux_attach_disk_image(int unit, char *filename);
 // Detach a disk drive image or mounted file system.
 void emux_detach_disk(int unit);
 
+// The path of the disk image attached to a drive (8-11), as it was
+// attached, or NULL if none (an IEC folder is not an image). Main loop only.
+const char *emux_get_disk_name(int unit);
+
 // Attach a tape image
 // Return negative on error.
 int emux_attach_tape_image(char *filename);
