@@ -304,8 +304,10 @@ class Handler(BaseHTTPRequestHandler):
     RESTART_UNTIL = 0.0
     BOOT_TIME = time.time() - 8123
     PROFILE_ERROR = ""
-    # What /api/drive/attach put in drives 8-11: unit -> (vol, path).
+    # What /api/drive/attach put in drives 8-11: unit -> (vol, path), and
+    # the cartridge a .crt autostart attached: (vol, path) or None.
     DRIVES = {}
+    CART = None
 
     def api_media(self, path, query):
         """Like the device's /api/drive/attach, /api/drive/detach and
@@ -314,7 +316,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("X-BMC64-Web") != "1":
             return self._send(403, "missing X-BMC64-Web header\n")
         if path == "/api/cart/detach":
-            sys.stderr.write("  [mock] cartridge detached (no-op)\n")
+            type(self).CART = None
+            sys.stderr.write("  [mock] cartridge detached\n")
             return self._json(202, {"ok": True})
         q = urllib.parse.parse_qs(query)
         unit = (q.get("unit") or [""])[0]
@@ -463,6 +466,8 @@ class Handler(BaseHTTPRequestHandler):
                 "cart_detach": True,
             },
             "drives": drives,
+            "cart": {"vol": (type(self).CART or ("", ""))[0],
+                     "path": (type(self).CART or ("", ""))[1]},
         })
 
     def api_volumes(self):
@@ -671,6 +676,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, "not an autostartable file type\n")
         if not os.path.isfile(target):
             return self._send(404, "no such file\n")
+        if ext == "crt":
+            vol = (q.get("vol") or ["SD"])[0] or "SD"
+            type(self).CART = (vol, "/" + rel.lstrip("/"))
         sys.stderr.write("  [mock] autostart %s (no-op)\n" % target)
         self._json(202, {"ok": True})
 

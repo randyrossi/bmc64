@@ -123,7 +123,8 @@ result, for example `drives` after attaching a disk.
     {"unit": 9, "vol": "", "path": ""},
     {"unit": 10, "vol": "", "path": ""},
     {"unit": 11, "vol": "", "path": ""}
-  ]
+  ],
+  "cart": {"vol": "SD", "path": "/carts/action_replay.crt"}
 }
 ```
 
@@ -139,8 +140,9 @@ result, for example `drives` after attaching a disk.
 | `profile_id`, `profile_name` | The [profile](PROFILES.md) running now |
 | `profile_error` | Why the last `POST /api/profiles/start` failed, or `""` |
 | `caps.run` | File extensions `POST /api/fs/autostart` accepts on this machine (empty on the PET) |
-| `caps.cart_detach` | `true` if `POST /api/cart/detach` works on this machine. *Since 5.5.4.* |
+| `caps.cart_detach` | `true` if `POST /api/cart/detach` works on this machine (every machine with a cartridge port: all but the PET). *Since 5.5.4.* |
 | `drives` | The disk image in each drive 8–11, as a `vol` and `path` you can pass back to the file calls. Both are `""` when the drive has no image. A folder mounted as a drive (IEC) is not an image and shows as `""`. A path attached from outside the SD card and USB sticks is shown as given. Updated a few times a second. *Since 5.5.4.* |
+| `cart` | The attached cartridge image, as a `vol` and `path` like a drive's, or both `""` when none is attached. Where a machine has several cartridge slots (Plus/4), the first one in use. On the VICE Plus/4 only cartridges attached from BMC64's menu are known; one attached any other way shows as `""`. Always `""` on the PET. *Since 5.5.4.* |
 
 While BMC64 is restarting (after a reboot, profile change or machine switch)
 status fails or the connection is refused until it is back.
@@ -254,9 +256,11 @@ attach is safe to send back to back.
 
 ### POST /api/cart/detach *(header, since 5.5.4)*
 
-Removes the cartridge, as the menu's Detach cartridge does. Like that menu
-item, this can reset the machine: VICE does so when its *CartridgeReset*
-setting is on, which is the default. Only available where `caps.cart_detach` is `true`; elsewhere the
+Removes the cartridge, as the menu's Detach cartridge does; on the Plus/4,
+every cartridge slot is emptied. Like that menu item, this can reset the
+machine: VICE does so when its *CartridgeReset* setting is on, which is the
+default, and Plus4Emu always does. `cart` in `GET /api/status` then shows
+`""`. Only available where `caps.cart_detach` is `true`; elsewhere the
 answer is `501`. Queued: `202`. Errors: `503` as for attach.
 
 ### POST /api/reset

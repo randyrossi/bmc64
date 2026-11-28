@@ -34,6 +34,7 @@
 #include "resources.h"
 #include "keyboard.h"
 #include "cartridge.h"
+#include "c64/cart/c64cartsystem.h"
 
 // RASPI includes
 #include "emux_api.h"
@@ -265,6 +266,17 @@ void emux_add_machine_options(struct menu_item* parent) {
   ui_menu_add_button(MENU_C128_LOAD_CHARGEN, roms_parent, "Load C128 Chargen ROM...");
   ui_menu_add_button(MENU_C128_LOAD_64_KERNAL, roms_parent, "Load C64 Kernal ROM...");
   ui_menu_add_button(MENU_C128_LOAD_64_BASIC, roms_parent, "Load C64 Basic ROM...");
+}
+
+// The cartridge in the main slot (attached from the menu, by autostart, or
+// as the default cartridge).
+const char *emux_get_cart_name(void) {
+  int type = cart_getid_slotmain();
+  if (type == CARTRIDGE_NONE) {
+    return NULL;
+  }
+  const char *name = cartridge_get_file_name(type);
+  return (name != NULL && name[0] != '\0') ? name : NULL;
 }
 
 struct menu_item* emux_add_cartridge_options(struct menu_item* root) {

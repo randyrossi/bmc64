@@ -38,8 +38,8 @@ struct WebUiMachine {
   const char *const *run_types;
   // BASIC dialect of the listing editor ("v2"), or "" for none.
   const char *basic;
-  // TRUE if POST /api/cart/detach works here: the VICE machines with a
-  // Detach cartridge menu item.
+  // TRUE if POST /api/cart/detach works here: every machine with a
+  // cartridge port.
   boolean cart_detach;
 };
 

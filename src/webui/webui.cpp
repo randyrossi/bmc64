@@ -315,7 +315,13 @@ void HandleStatus(CSocket *socket) {
     return;
   }
 
-  static char body[sizeof(drives) + 1024];
+  static char cart[1800];
+  if (WebUiFsCartJson(cart, sizeof(cart)) < 0) {
+    SendText(socket, 500, "Internal Server Error", "status encode error\n");
+    return;
+  }
+
+  static char body[sizeof(drives) + sizeof(cart) + 1024];
   int length = snprintf(
       body, sizeof(body),
       "{\"api_version\":%d,"
@@ -324,12 +330,13 @@ void HandleStatus(CSocket *socket) {
       "\"uptime_secs\":%u,\"soc_temp_c\":%s,\"throttled\":%s,"
       "\"profile_id\":\"%s\",\"profile_name\":\"%s\","
       "\"profiles_in_use\":%s,\"profile_error\":\"%s\",\"caps\":%s,"
-      "\"drives\":%s}",
+      "\"drives\":%s,\"cart\":%s}",
       WEBUI_API_VERSION, WEBUI_HOSTNAME, bmc64_version_string(), WebUiMachineGet()->name,
       model != 0 ? model : "",
       have_ip ? ip : "", net_status, NetStatusText(net_status), uptime,
       soc_temp, throttled, profile->id, profile_name,
-      profiles_in_use() ? "true" : "false", profile_error, caps, drives);
+      profiles_in_use() ? "true" : "false", profile_error, caps, drives,
+      cart);
   if (length < 0 || (unsigned) length >= sizeof(body)) {
     SendText(socket, 500, "Internal Server Error", "status encode error\n");
     return;

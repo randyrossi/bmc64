@@ -130,7 +130,7 @@ async function pollStatus() {
     $("i-net").textContent = s.net_text || ("status " + s.net_status);
     $("i-ver").textContent = s.version ? "BMC64 v" + s.version : "—";
     $("i-uptime").textContent = fmtUptime(s.uptime_secs);
-    renderDrives(s.drives);
+    renderDrives(s.drives, s.cart);
 
     if (rebooting) {
       rebooting = false;
@@ -166,35 +166,45 @@ export function pollStatusSoon() {
 
 // ---- drives ----
 
-// Drives 8-11 and their disk images, from "drives" in /api/status (left
-// out by devices too old to have it, which hides the card).
-function renderDrives(drives) {
+// One row: label, image name (or "empty") and, while something is
+// attached, a Detach button running `detach`.
+function driveRow(box, label, image, detach) {
+  const unit = document.createElement("span");
+  unit.className = "unit";
+  unit.textContent = label;
+  const img = document.createElement("span");
+  const name = image && image.path ? image.path.split("/").pop() : "";
+  img.className = "img" + (name ? "" : " empty");
+  img.textContent = name || "empty";
+  if (name) img.title = (image.vol && image.vol !== "SD" ? image.vol + ":" : "") + image.path;
+  box.append(unit, img);
+  if (name) {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = "Detach";
+    b.title = "Detach " + name;
+    b.addEventListener("click", () => detach(b, name));
+    box.appendChild(b);
+  } else {
+    box.appendChild(document.createElement("span"));
+  }
+}
+
+// Drives 8-11 and the cartridge, from "drives" and "cart" in /api/status
+// (left out by devices too old to have them, which hides the card). The
+// cartridge row is only shown on machines with a cartridge port.
+function renderDrives(drives, cart) {
   const card = $("d-drives-card");
   card.hidden = !Array.isArray(drives);
   if (card.hidden) return;
   const box = $("d-drives");
   box.textContent = "";
   for (const d of drives) {
-    const unit = document.createElement("span");
-    unit.className = "unit";
-    unit.textContent = "Drive " + d.unit;
-    const img = document.createElement("span");
-    img.className = "img" + (d.path ? "" : " empty");
-    img.textContent = d.path ? d.path.split("/").pop() : "empty";
-    if (d.path) img.title = (d.vol && d.vol !== "SD" ? d.vol + ":" : "") + d.path;
-    box.append(unit, img);
-    if (d.path) {
-      const b = document.createElement("button");
-      b.className = "btn";
-      b.textContent = "Detach";
-      b.title = "Detach " + img.textContent + " from drive " + d.unit;
-      b.addEventListener("click", () => detachDrive(d.unit, b));
-      box.appendChild(b);
-    } else {
-      box.appendChild(document.createElement("span"));
-    }
+    driveRow(box, "Drive " + d.unit, d, (b) => detachDrive(d.unit, b));
   }
-  $("d-cart").hidden = !canDetachCart();
+  if (canDetachCart()) {
+    driveRow(box, "Cartridge", cart, detachCart);
+  }
 }
 
 function driveMsg(text, err) {
@@ -215,17 +225,19 @@ async function detachDrive(unit, button) {
   pollStatusSoon();
 }
 
-async function detachCart() {
-  if (!confirm("Detach the cartridge?\n\nThis may reset the " +
+async function detachCart(button, name) {
+  if (!confirm("Detach " + name + "?\n\nThis may reset the " +
                machineDisplayName() + ".")) return;
-  $("d-cart-detach").disabled = true;
+  button.disabled = true;
   try {
     await api.detachCart();
-    driveMsg("Cartridge detached.");
+    driveMsg("Detached " + name + ".");
   } catch (e) {
-    driveMsg("Could not detach the cartridge — " + e.message, true);
+    driveMsg("Could not detach " + name + " — " + e.message, true);
+    button.disabled = false;
+    return;
   }
-  $("d-cart-detach").disabled = false;
+  pollStatusSoon();
 }
 
 // A storage bar for the SD card and each USB stick plugged in.
@@ -363,7 +375,6 @@ export function initDashboard() {
   $("nav-shutdown").addEventListener("click", doShutdown);
   $("qa-reset").addEventListener("click", doHardReset);
   $("qa-disable").addEventListener("click", disableWebUi);
-  $("d-cart-detach").addEventListener("click", detachCart);
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }

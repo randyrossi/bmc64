@@ -991,6 +991,24 @@ void emux_set_cart_default(void) {
 void emux_detach_cart(int menu_id) {
   int bank;
   struct menu_item* item;
+  if (menu_id == 0) {
+    // Every slot that holds an image.
+    struct menu_item *items[6] = {c0_lo_item, c0_hi_item, c1_lo_item,
+                                  c1_hi_item, c2_lo_item, c2_hi_item};
+    int any = 0;
+    for (int i = 0; i < 6; i++) {
+      if (items[i] != NULL && items[i]->str_value[0] != '\0') {
+        Plus4VM_LoadROM(vm, i + 2, "", 0);
+        items[i]->displayed_value[0] = '\0';
+        items[i]->str_value[0] = '\0';
+        any = 1;
+      }
+    }
+    if (any) {
+      Plus4VM_Reset(vm, 1);
+    }
+    return;
+  }
   switch (menu_id) {
      case MENU_PLUS4_DETACH_CART_C0_LO:
         bank = 2;
@@ -1024,6 +1042,18 @@ void emux_detach_cart(int menu_id) {
   Plus4VM_Reset(vm, 1);
   item->displayed_value[0] = '\0';
   item->str_value[0] = '\0';
+}
+
+// The first slot that holds an image.
+const char *emux_get_cart_name(void) {
+  struct menu_item *items[6] = {c0_lo_item, c0_hi_item, c1_lo_item,
+                                c1_hi_item, c2_lo_item, c2_hi_item};
+  for (int i = 0; i < 6; i++) {
+    if (items[i] != NULL && items[i]->str_value[0] != '\0') {
+      return items[i]->str_value;
+    }
+  }
+  return NULL;
 }
 
 static void reset_tape_drive() {

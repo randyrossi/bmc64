@@ -105,4 +105,10 @@ void WebUiFsDriveAttach(CSocket *socket, const char *query);
 // doesn't fit.
 int WebUiFsDrivesJson(char *out, unsigned size);
 
+// Writes the "cart" JSON object for GET /api/status:
+// {"vol":"SD","path":"/carts/x.crt"}, with empty vol and path when no
+// cartridge is attached or the machine can't say. Returns its length, or -1
+// if it doesn't fit.
+int WebUiFsCartJson(char *out, unsigned size);
+
 #endif

@@ -24,9 +24,10 @@ games to the card and start them, or to swap disks while a game runs. See
 - Raspberry Pi power / throttling health: under-voltage (now and since boot)
   and CPU throttling (now and since boot).
 - SD-card free space.
-- **Drives**: the disk image in each of drives 8 to 11, with a **Detach**
-  button for each, and **Detach cartridge** (C64, C128, VIC-20 and Plus/4;
-  like the menu item, it may reset the machine).
+- **Drives**: the disk image in each of drives 8 to 11 and the attached
+  cartridge, each with a **Detach** button while something is attached.
+  Detaching a cartridge may reset the machine, as it does from the menu. The
+  PET has no cartridge row.
 
 ### Reboot
 
@@ -321,7 +322,7 @@ warning and does not stop the server starting.
 | `POST /api/reboot`, `POST /api/shutdown` | logs and does nothing (same required `X-BMC64-Web` header as the device) |
 | `POST /api/reset` | logs and does nothing |
 | `POST /api/drive/attach`, `POST /api/drive/detach` | records the disk (the file must exist under `--root`) and shows it in `drives` of `/api/status`; same `unit` rules and required `X-BMC64-Web` header as the device |
-| `POST /api/cart/detach` | logs and does nothing (same required `X-BMC64-Web` header as the device) |
+| `POST /api/cart/detach` | forgets the cartridge a `.crt` autostart recorded, so `cart` in `/api/status` is empty again (same required `X-BMC64-Web` header as the device) |
 | `POST /api/webui/disable` | actually stops the dev server, like the device |
 
 ### Options

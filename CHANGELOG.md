@@ -1,9 +1,12 @@
 ## 5.5.4 (pre-release)
   * Add *8580 Digi Boost* SID model to OSD menu #427
   * Fix profile summaries (menu and Web UI) for Pi 4 and 5 models to correctly read C64 setting from the `[C64SC]` section of vice.ini
-  * Web API is now documented in [API.md](docs/API.md) for other programs to use, and `/api/status` reports `api_version` (1) so clients can detect breaking changes #387
-  * Web API: attach a disk image to drive 8-11 without a reset or autostart, detach a drive's disk, and detach the cartridge; `/api/status` lists each drive's disk image #387
-  * Web UI: *Attach to drive* on disk images in Files, and a Drives card on the dashboard with Detach for each drive and Detach cartridge #387
+  * API used by the WebUI is now documented in [API.md](docs/API.md) 
+  * Add `api_version` to `/api/status` to detect API versions for breaking changes #387
+  * Add WebUI API end points to attach a disk, detach a drive's disk, and detach the cartridge
+  * Add each drive's current disk image and the attached cartridge to `/api/status` #387
+  * Add *Attach to drive* to WebUI actions menu
+  * Add Drives card on the WebUI dashboard to show attached images and enable detaching of carts #387
 
 ## 5.5.3 (pre-release)
   * Add directional repeat to BMC64 Updater menu

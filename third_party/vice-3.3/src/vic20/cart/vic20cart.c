@@ -422,6 +422,9 @@ void cartridge_detach_image(int type)
 {
     cartridge_detach(vic20cart_type);
     vic20cart_type = CARTRIDGE_NONE;
+    /* BMC64: forget the file too, so cartridge_get_file_name() doesn't
+       report a detached cartridge. */
+    util_string_set(&cartfile, NULL);
     cartridge_is_from_snapshot = 0;
 }
 

@@ -732,6 +732,9 @@ extern long key_bindings[6];
 // The disk image attached to drives 8-11 from the menu, with its volume
 // (e.g. "SD:/disks/geos.d64"), or "".
 extern char attached_disk_name[4][MAX_STR_VAL_LEN];
+// The cartridge last attached from the menu, "" once detached. Only the
+// VICE Plus/4 uses it: its emulator keeps no cartridge file name.
+extern char attached_cart_name[MAX_STR_VAL_LEN];
 
 extern int pot_x_high_value;
 extern int pot_x_low_value;

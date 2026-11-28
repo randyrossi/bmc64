@@ -232,6 +232,12 @@ void emux_add_machine_options(struct menu_item* parent) {
   memory_item->on_value_changed = menu_value_changed;
 }
 
+// VICE keeps no file name for a Plus/4 cartridge, so this is the one the
+// menu attached (cleared by every detach).
+const char *emux_get_cart_name(void) {
+  return attached_cart_name[0] != '\0' ? attached_cart_name : NULL;
+}
+
 struct menu_item* emux_add_cartridge_options(struct menu_item* root) {
   struct menu_item* parent = ui_menu_add_folder(root, "Cartridge");
   ui_menu_add_button(MENU_PLUS4_ATTACH_CART, parent, "Attach cart...");

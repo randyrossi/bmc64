@@ -206,6 +206,11 @@ void emux_add_machine_options(struct menu_item* parent) {
   }
 }
 
+// The PET has no cartridge port.
+const char *emux_get_cart_name(void) {
+  return NULL;
+}
+
 struct menu_item* emux_add_cartridge_options(struct menu_item* root) {
   return NULL;
 }

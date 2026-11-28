@@ -49,6 +49,7 @@ extern "C" void emu_autostart_interrupt(const char *path);
 // back what each drive holds (third_party/common/circle.h).
 extern "C" int emu_media_interrupt(int op, int unit, const char *path);
 extern "C" void emu_get_disk_name(int unit, char *out, unsigned out_size);
+extern "C" void emu_get_cart_name(char *out, unsigned out_size);
 // EMU_MEDIA_ATTACH_DISK in third_party/common/circle.h.
 #define WEBUI_MEDIA_ATTACH_DISK 1
 // PENDING_EMU_AUTOSTART_MAX in third_party/common/circle.h.
@@ -1250,45 +1251,70 @@ void WebUiFsDriveAttach(CSocket *socket, const char *query) {
                         (unsigned) strlen(ok));
 }
 
+namespace {
+
+// Appends text to out[*used..size). FALSE if it doesn't fit.
+boolean AppendTo(const char *text, char *out, unsigned size, unsigned *used) {
+  int n = snprintf(out + *used, size - *used, "%s", text);
+  if (n < 0 || (unsigned) n >= size - *used) return FALSE;
+  *used += (unsigned) n;
+  return TRUE;
+}
+
+// Appends "vol":"SD","path":"/games/x.d64" for an image path as the
+// emulator holds it ("SD:/games/x.d64"; one with no volume is on the card),
+// or empty strings for "".
+boolean AppendImageFields(const char *name, char *out, unsigned size,
+                          unsigned *used) {
+  char vol[24] = "";
+  const char *path = name;
+  const char *colon = strchr(name, ':');
+  const char *slash = strchr(name, '/');
+  if (colon != 0 && (slash == 0 || colon < slash) &&
+      (unsigned) (colon - name) < sizeof(vol)) {
+    memcpy(vol, name, (unsigned) (colon - name));
+    vol[colon - name] = '\0';
+    path = colon + 1;
+  } else if (name[0] != '\0') {
+    strncpy(vol, circle_get_disk_volume(), sizeof(vol) - 1);
+    vol[sizeof(vol) - 1] = '\0';
+  }
+  return AppendTo("\"vol\":", out, size, used) &&
+         JsonStringTo(vol, out, size, used) &&
+         AppendTo(",\"path\":", out, size, used) &&
+         JsonStringTo(path, out, size, used);
+}
+
+}  // namespace
+
 int WebUiFsDrivesJson(char *out, unsigned size) {
   unsigned used = 0;
-  if (size < 2) return -1;
-  out[used++] = '[';
+  if (!AppendTo("[", out, size, &used)) return -1;
   for (int unit = 8; unit <= 11; unit++) {
     char name[WEBUI_DISK_NAME_MAX];
     emu_get_disk_name(unit, name, sizeof(name));
-
-    // "SD:/games/x.d64" -> "SD", "/games/x.d64". A path with no volume is
-    // on the card.
-    char vol[24] = "";
-    const char *path = name;
-    const char *colon = strchr(name, ':');
-    const char *slash = strchr(name, '/');
-    if (colon != 0 && (slash == 0 || colon < slash) &&
-        (unsigned) (colon - name) < sizeof(vol)) {
-      memcpy(vol, name, (unsigned) (colon - name));
-      vol[colon - name] = '\0';
-      path = colon + 1;
-    } else if (name[0] != '\0') {
-      strncpy(vol, circle_get_disk_volume(), sizeof(vol) - 1);
-      vol[sizeof(vol) - 1] = '\0';
+    char start[24];
+    snprintf(start, sizeof(start), "%s{\"unit\":%d,", unit == 8 ? "" : ",",
+             unit);
+    if (!AppendTo(start, out, size, &used) ||
+        !AppendImageFields(name, out, size, &used) ||
+        !AppendTo("}", out, size, &used)) {
+      return -1;
     }
-
-    int n = snprintf(out + used, size - used, "%s{\"unit\":%d,\"vol\":",
-                     unit == 8 ? "" : ",", unit);
-    if (n < 0 || (unsigned) n >= size - used) return -1;
-    used += (unsigned) n;
-    if (!JsonStringTo(vol, out, size, &used)) return -1;
-    n = snprintf(out + used, size - used, ",\"path\":");
-    if (n < 0 || (unsigned) n >= size - used) return -1;
-    used += (unsigned) n;
-    if (!JsonStringTo(path, out, size, &used)) return -1;
-    if (used + 1 >= size) return -1;
-    out[used++] = '}';
   }
-  if (used + 1 >= size) return -1;
-  out[used++] = ']';
-  out[used] = '\0';
+  if (!AppendTo("]", out, size, &used)) return -1;
+  return (int) used;
+}
+
+int WebUiFsCartJson(char *out, unsigned size) {
+  char name[WEBUI_DISK_NAME_MAX];
+  emu_get_cart_name(name, sizeof(name));
+  unsigned used = 0;
+  if (!AppendTo("{", out, size, &used) ||
+      !AppendImageFields(name, out, size, &used) ||
+      !AppendTo("}", out, size, &used)) {
+    return -1;
+  }
   return (int) used;
 }
 

@@ -31,6 +31,7 @@
 // VICE includes
 #include "resources.h"
 #include "vic20/vic20.h"
+#include "cartridge.h"
 #include "keyboard.h"
 
 // RASPI includes
@@ -161,6 +162,19 @@ void emux_add_machine_options(struct menu_item* parent) {
                                          "8kb ($6000)", blocks & VIC20_BLOCK_3 ? 1 : 0);
   ui_menu_add_toggle(MENU_VIC20_MEMORY_8K_A000, mem_parent,
                                          "8kb ($A000)", blocks & VIC20_BLOCK_5 ? 1 : 0);
+}
+
+// A generic cartridge can be several files, one per block; the first one
+// found is reported. Every other type has one file, whatever the address.
+const char *emux_get_cart_name(void) {
+  static const int blocks[] = {0xa000, 0x2000, 0x4000, 0x6000, 0xb000};
+  for (int i = 0; i < 5; i++) {
+    const char *name = cartridge_get_file_name(blocks[i]);
+    if (name != NULL && name[0] != '\0') {
+      return name;
+    }
+  }
+  return NULL;
 }
 
 struct menu_item* emux_add_cartridge_options(struct menu_item* root) {

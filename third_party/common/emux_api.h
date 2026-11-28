@@ -271,8 +271,13 @@ int emux_attach_cart(int bank, char *filename);
 // Make current attached cartridge the default
 void emux_set_cart_default(void);
 
-// Detach a cart image
+// Detach a cart image. Bank 0 detaches every cartridge.
 void emux_detach_cart(int bank);
+
+// The path of the attached cartridge image (the first, where a machine has
+// several slots), or NULL if none, or if this machine can't say. Main loop
+// only.
+const char *emux_get_cart_name(void);
 
 // Reset machine
 void emux_reset(int isSoft);

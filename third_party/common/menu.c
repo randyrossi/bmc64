@@ -131,6 +131,7 @@ long keyset_codes[2][7];
 long key_bindings[6];
 
 char attached_disk_name[4][MAX_STR_VAL_LEN];
+char attached_cart_name[MAX_STR_VAL_LEN];
 
 // Lower byte is BTN_ASSIGN_ constant. Upper byte is port or other arg.
 unsigned int gpio_bindings[NUM_GPIO_PINS];
@@ -2195,7 +2196,10 @@ void menu_swap_joysticks() {
 }
 
 static void attach_cart(int menu_id, struct menu_item *item) {
-  emux_attach_cart(menu_id, fullpath(DIR_CARTS, item->str_value));
+  char *path = fullpath(DIR_CARTS, item->str_value);
+  if (emux_attach_cart(menu_id, path) == 0) {
+    snprintf(attached_cart_name, MAX_STR_VAL_LEN, "%s", path);
+  }
 }
 
 // Reset current_dir_names according to preference.
@@ -3383,36 +3387,43 @@ static void menu_value_changed(struct menu_item *item) {
   case MENU_DETACH_CART:
     ui_info("Detaching...");
     emux_detach_cart(0);
+    attached_cart_name[0] = '\0';
     ui_pop_all_and_toggle();
     return;
   case MENU_PLUS4_DETACH_CART_C0_LO:
     ui_info("Detaching...");
     emux_detach_cart(MENU_PLUS4_DETACH_CART_C0_LO);
+    attached_cart_name[0] = '\0';
     ui_pop_all_and_toggle();
     return;
   case MENU_PLUS4_DETACH_CART_C0_HI:
     ui_info("Detaching...");
     emux_detach_cart(MENU_PLUS4_DETACH_CART_C0_HI);
+    attached_cart_name[0] = '\0';
     ui_pop_all_and_toggle();
     return;
   case MENU_PLUS4_DETACH_CART_C1_LO:
     ui_info("Detaching...");
     emux_detach_cart(MENU_PLUS4_DETACH_CART_C1_LO);
+    attached_cart_name[0] = '\0';
     ui_pop_all_and_toggle();
     return;
   case MENU_PLUS4_DETACH_CART_C1_HI:
     ui_info("Detaching...");
     emux_detach_cart(MENU_PLUS4_DETACH_CART_C1_HI);
+    attached_cart_name[0] = '\0';
     ui_pop_all_and_toggle();
     return;
   case MENU_PLUS4_DETACH_CART_C2_LO:
     ui_info("Detaching...");
     emux_detach_cart(MENU_PLUS4_DETACH_CART_C2_LO);
+    attached_cart_name[0] = '\0';
     ui_pop_all_and_toggle();
     return;
   case MENU_PLUS4_DETACH_CART_C2_HI:
     ui_info("Detaching...");
     emux_detach_cart(MENU_PLUS4_DETACH_CART_C2_HI);
+    attached_cart_name[0] = '\0';
     ui_pop_all_and_toggle();
     return;
   case MENU_SOFT_RESET:
@@ -5212,9 +5223,8 @@ void menu_media(int op, int unit, const char *path) {
     attached_disk_name[unit - 8][0] = '\0';
     break;
   case EMU_MEDIA_DETACH_CART:
-    // The bank is ignored by VICE; plus4emu (which needs one) never queues
-    // this (webui_machine.cpp).
-    emux_detach_cart(0);
+    emux_detach_cart(0);  // every cartridge
+    attached_cart_name[0] = '\0';
     break;
   }
 }

@@ -239,8 +239,7 @@ a:hover { text-decoration: underline; }
 .drives .unit { color: var(--muted); }
 .drives .img { word-break: break-word; }
 .drives .img.empty { color: var(--dim); }
-.drives .btn, .drives-cart .btn { padding: 3px 10px; font-size: 12.5px; }
-.drives-cart { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--muted); }
+.drives .btn { padding: 3px 10px; font-size: 12.5px; }
 #d-drives-card .fb-note { margin: 12px 0 0; }
 #drive-msg:empty { display: none; }
 

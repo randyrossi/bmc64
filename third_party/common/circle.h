@@ -441,6 +441,9 @@ extern int emu_media_interrupt(int op, int unit, const char *path);
 // and after each queued change). Safe from any core.
 extern void emu_get_disk_name(int unit, char *out, unsigned out_size);
 
+// The same for the attached cartridge image (see emux_get_cart_name).
+extern void emu_get_cart_name(char *out, unsigned out_size);
+
 // Ask emulator what the current gpio config index is.
 extern int emu_get_gpio_config(void);
 

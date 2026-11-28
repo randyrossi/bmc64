@@ -62,7 +62,7 @@ const WebUiMachine kMachine = {
 #elif defined(RASPI_PLUS4)
     "Plus4", "/settings-plus4.txt", kRunTypes, "", TRUE,
 #elif defined(RASPI_PLUS4EMU)
-    "Plus4Emu", "/settings-plus4emu.txt", kRunTypes, "", FALSE,
+    "Plus4Emu", "/settings-plus4emu.txt", kRunTypes, "", TRUE,
 #elif defined(RASPI_PET)
     "Pet", "/settings-pet.txt", kRunTypes, "", FALSE,
 #endif
