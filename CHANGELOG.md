@@ -7,6 +7,7 @@
   * Add each drive's current disk image and the attached cartridge to `/api/status` #387
   * Add *Attach to drive* to WebUI actions menu
   * Add Drives card on the WebUI dashboard to show attached images and enable detaching of carts #387
+  * Add display of attached cartridge to Drives card in WebUI
 
 ## 5.5.3 (pre-release)
   * Add directional repeat to BMC64 Updater menu
