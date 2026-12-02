@@ -73,7 +73,7 @@
 
 extern void reboot(void);
 
-#define VERSION_STRING "5.5.4"
+#define VERSION_STRING "5.6.0"
 
 #ifdef RASPI_LITE
 #define VARIANT_STRING "-Lite"
@@ -944,10 +944,6 @@ static void show_about() {
     break;
   }
 
-#if RASPPI >= 4
-  // The Raspberry Pi 4 and 5 support isn't final yet.
-  strncat(title, " (beta)", sizeof title - strlen(title) - 1);
-#endif
   ui_menu_add_button(MENU_TEXT, about_root, title);
   ui_menu_add_button(MENU_TEXT, about_root, desc);
 

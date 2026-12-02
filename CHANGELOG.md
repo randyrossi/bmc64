@@ -1,4 +1,5 @@
-## 5.5.4 (pre-release)
+## 5.6.0
+  * Move Pi4/5 support to GA
   * Add *8580 Digi Boost* SID model to OSD menu #427
   * Fix profile summaries (menu and Web UI) for Pi 4 and 5 models to correctly read C64 setting from the `[C64SC]` section of vice.ini
   * API used by the WebUI is now documented in [API.md](docs/API.md) 
@@ -8,15 +9,9 @@
   * Add *Attach to drive* to WebUI actions menu
   * Add Drives card on the WebUI dashboard to show attached images and enable detaching of carts #387
   * Add display of attached cartridge to Drives card in WebUI
-
-## 5.5.3 (pre-release)
   * Add directional repeat to BMC64 Updater menu
   * Fix the web UI failing in Safari: idle connections stay open until a request arrives
-  
-## 5.5.2 (pre-release)
   * Web UI: Add support for USB sticks, including displaying in the sidebar
-
-## 5.5.1 (pre-release)
   * Added Profile Summary: Press Right on a profile, or the main menu's *Profile:* line, to see a summary of its setup
   * Fix Web UI uploads of several or large files stopping with *upload truncated* or slowing right down #422
   * Web UI no longer pauses for up to 8 seconds when a browser leaves a connection idle
