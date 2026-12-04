@@ -32,6 +32,12 @@ Hardware, guides and other projects made by the community for use with BMC64. If
 |---|---|---|
 | [C64 OS on BMC64 with Networking](https://retro.minch.io/2026/09/c64-os-on-bmc64-with-networking/) | Step-by-step guide to setting up C64 OS on BMC64, including networking. | [aminch](https://github.com/aminch) |
 
+## Game Libraries and Launchers
+
+| Project | Description | Author |
+|---|---|---|
+| [Breadbin](https://breadbin.8bitcavern.de/) | Desktop app for cataloging C64 game collections and launching games on real hardware or in an emulator, including BMC64. | [sedorrr](https://github.com/sedorrr) |
+
 ## How to add a Community Project
 
 Open a pull request that adds a row to the right table with the project name linked to its homepage or documentation, a short description, and the author.
