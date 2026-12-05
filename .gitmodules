@@ -1,3 +1,6 @@
 [submodule "third_party/circle-stdlib"]
 	path = third_party/circle-stdlib
 	url = https://github.com/smuehlst/circle-stdlib
+[submodule "third_party/libpng"]
+	path = third_party/libpng
+	url = https://github.com/pnggroup/libpng.git

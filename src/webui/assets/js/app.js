@@ -24,6 +24,7 @@
 //   machine.js    the running machine and what the web UI can do on it
 //   dashboard.js  status polling, hardware / storage meters, reboot & reset
 //   files.js      SD card file browser
+//   screen-captures.js  the Screen Captures page (list, gallery, preview)
 //   menu.js       pop-up menu for a file row's Actions button
 //   editor.js     overlay editor for config files and BASIC listings
 //   profiles.js   the Profiles page (profiles_data.js reads the files)
@@ -34,19 +35,29 @@
 import { $ } from "./util.js";
 import { initDashboard, refreshVolumes, startStatusPolling } from "./dashboard.js";
 import { initFiles, loadDir, filesHash, pathFromHash } from "./files.js";
+import { initScreenCaptures, showScreenCaptures, hideScreenCaptures } from "./screen-captures.js";
 import { initEditor } from "./editor.js";
 import { initProfiles, loadProfiles } from "./profiles.js";
 import { loadMachine } from "./machine.js";
 import { initUpdate, showUpdate } from "../update/update.js";
 import { UPDATER } from "../update/settings.js";
 
+// "#/screen-captures/C128" opens that machine's folder.
+function machineFromHash() {
+  const m = /^#\/screen-captures\/([^/]+)$/.exec(location.hash);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 function route() {
   const hash = location.hash || "#/dashboard";
   const view = hash.startsWith("#/files") ? "files"
+             : hash.startsWith("#/screen-captures") ? "screen-captures"
              : hash.startsWith("#/profiles") ? "profiles"
              : hash.startsWith("#/update") && UPDATER.enabled ? "update" : "dashboard";
   $("view-dashboard").hidden = view !== "dashboard";
   $("view-files").hidden = view !== "files";
+  $("view-screen-captures").hidden = view !== "screen-captures";
+  if (view !== "screen-captures") hideScreenCaptures();
   $("view-profiles").hidden = view !== "profiles";
   $("view-update").hidden = view !== "update";
   $("fb-drop").hidden = view !== "files";
@@ -57,6 +68,8 @@ function route() {
 
   if (view === "files") {
     loadDir(pathFromHash());
+  } else if (view === "screen-captures") {
+    showScreenCaptures(machineFromHash());
   } else if (view === "profiles") {
     loadProfiles();
   } else if (view === "update") {
@@ -68,6 +81,7 @@ function route() {
 
 initDashboard();
 initFiles();
+initScreenCaptures();
 initEditor();
 initProfiles();
 // The Update page is left out when updater.cfg turns it off.

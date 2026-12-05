@@ -119,6 +119,7 @@ static int hotkey_release(long key) {
 		case BTN_ASSIGN_PIP_SWAP:
 		case BTN_ASSIGN_40_80_COLUMN:
 		case BTN_ASSIGN_FLUSH_DISK:
+		case BTN_ASSIGN_SCREEN_CAPTURE:
 			hotkeys[slot].armed = 0;
 			emu_quick_func_interrupt(hotkeys[slot].action);
 			break;

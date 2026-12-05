@@ -29,9 +29,15 @@ See [`third_party/plus4emu/`](../third_party/plus4emu/) for the source incorpora
 
 ## zlib
 
-BMC64 incorporates source code from [zlib](https://github.com/madler/zlib), v1.3.2.
+BMC64 incorporates the compression and decompression source code of [zlib](https://github.com/madler/zlib), v1.3.2, unchanged. Screen captures use compression and the BMC64 updater uses decompression.
 
 See [`third_party/zlib/`](../third_party/zlib/) for the source incorporated into BMC64 and its accompanying copyright and license information.
+
+## libpng
+
+BMC64 uses [libpng](https://github.com/pnggroup/libpng), v1.6.59, built unchanged with PNG reading turned off, to write PNG screen captures.
+
+See [`third_party/libpng/`](https://github.com/pnggroup/libpng/tree/v1.6.59) for the version used by BMC64 and its accompanying copyright and license information.
 
 ## Raspberry Pi firmware
 
@@ -64,6 +70,8 @@ Runtime Library Exception 3.1, is included in
 ## BMA800XL
 
 BMC64's Raspberry Pi 4 and 5 support (`src/pi45/`, `src/av/`, `src/kms/`, `src/v3d/`, `tools/v3dshader/`) is taken from [BMA800XL](https://github.com/aminch/bma800xl), under the GNU General Public License version 3. The sections below cover the third-party material that support brings. The license texts they name are in the SD card's [`licenses/`](../sdcard/licenses/README.txt) folder.
+
+BMA800XL continues to contribute features and fixes to BMC64, such as the PNG screen captures, also under the GNU General Public License version 3. Files taken or adapted from BMA800XL keep BMA800XL's copyright and license notice in their headers.
 
 ### crt-pi
 

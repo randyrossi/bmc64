@@ -909,15 +909,32 @@ const char *emux_get_disk_name(int unit) {
   return attached_disk_name[unit - 8];
 }
 
+// plus4emu doesn't report its tape file name either.
+static char attached_tape_name[256];
+
 int emux_attach_tape_image(char *filename) {
   is_tape_seeking = 0;
   is_tape_motor = 0;
   emux_display_tape_counter(0);
   emux_display_tape_motor_status(EMUX_TAPE_STOP);
   if (Plus4VM_SetTapeFileName(vm, filename) != PLUS4EMU_SUCCESS) {
+    attached_tape_name[0] = '\0';
     return 1;
   }
+  snprintf(attached_tape_name, sizeof(attached_tape_name), "%s", filename);
   return 0;
+}
+
+const char *emux_get_tape_name(void) {
+  return attached_tape_name[0] != '\0' ? attached_tape_name : NULL;
+}
+
+// plus4emu draws in RGB565, so its layer has no palette.
+int emux_get_display_palette(int layer, uint8_t *rgb, int max_entries) {
+  (void)layer;
+  (void)rgb;
+  (void)max_entries;
+  return -1;
 }
 
 void emux_detach_tape(void) {
@@ -926,6 +943,7 @@ void emux_detach_tape(void) {
   emux_display_tape_counter(0);
   emux_display_tape_motor_status(EMUX_TAPE_STOP);
   Plus4VM_SetTapeFileName(vm, "");
+  attached_tape_name[0] = '\0';
 }
 
 int emux_attach_cart(int menu_id, char *filename) {

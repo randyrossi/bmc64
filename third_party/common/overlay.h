@@ -65,6 +65,8 @@ void overlay_change_vkbd_transparency(int transparency);
 void overlay_40_80_columns_changed(int value);
 // Shows text on a line above the status bar for a few seconds.
 void overlay_show_message(const char *text);
+// The same, for the given number of seconds.
+void overlay_show_message_for(const char *text, int seconds);
 void overlay_hide_message(void);
 // Shows the IP address once, when the network first comes up (if Show IP
 // Address on Connect is set). Call on the main loop.

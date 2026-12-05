@@ -55,6 +55,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -247,7 +248,50 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/api/drive/attach", "/api/drive/detach",
                     "/api/cart/detach"):
             return self.api_media(path, parsed.query)
+        if path == "/api/screen-capture":
+            self._drain_body()
+            return self.api_screen_capture()
         return self._send(404, "not found\n")
+
+    @staticmethod
+    def _capture_png():
+        """A 384x272 picture in the C64's 16 colours: a border and bars."""
+        colours = [0x000000, 0xffffff, 0x880000, 0xaaffee, 0xcc44cc, 0x00cc55,
+                   0x0000aa, 0xeeee77, 0xdd8855, 0x664400, 0xff7777, 0x333333,
+                   0x777777, 0xaaff66, 0x0088ff, 0xbbbbbb]
+        width, height = 384, 272
+        rows = bytearray()
+        for y in range(height):
+            rows.append(0)  # filter: none
+            for x in range(width):
+                border = x < 32 or x >= 352 or y < 36 or y >= 236
+                rows.append(14 if border else 6 + ((x - 32) // 20) % 10)
+
+        def chunk(kind, data):
+            body = kind + data
+            return (len(data).to_bytes(4, "big") + body +
+                    zlib.crc32(body).to_bytes(4, "big"))
+        plte = b"".join(c.to_bytes(3, "big") for c in colours)
+        ihdr = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes([8, 3, 0, 0, 0])
+        return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"PLTE", plte) +
+                chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b""))
+
+    def api_screen_capture(self):
+        """Like the device (webui_screen_capture.cpp): saves a numbered PNG
+        in /screencaptures/C64/ under --root."""
+        if self.headers.get("X-BMC64-Web") != "1":
+            return self._send(403, "missing X-BMC64-Web header\n")
+        folder = os.path.join(ARGS.root, "screencaptures", "C64")
+        os.makedirs(folder, exist_ok=True)
+        numbers = [int(n[:6]) for n in os.listdir(folder)
+                   if re.fullmatch(r"\d{6}-.+\.png", n, re.I)]
+        name = "%06d-c64.png" % (max(numbers, default=0) + 1)
+        with open(os.path.join(folder, name), "xb") as f:
+            f.write(self._capture_png())
+        sys.stderr.write("  [mock] /api/screen-capture saved %s\n" % name)
+        return self._json(200, {"ok": True, "vol": "SD",
+                                "path": "/screencaptures/C64/" + name,
+                                "name": name})
 
     def _drain_body(self):
         length = int(self.headers.get("Content-Length") or 0)

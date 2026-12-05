@@ -144,6 +144,7 @@ int overlay_message_enabled;
 int overlay_message_showing;
 static char overlay_message[64];
 static unsigned long overlay_message_start;
+static int overlay_message_seconds = MESSAGE_SECONDS;
 static int network_address_shown;
 static unsigned long network_address_checked;
 
@@ -512,7 +513,7 @@ void overlay_check(void) {
   }
   if (overlay_message_enabled &&
       circle_get_ticks() - overlay_message_start >=
-          MESSAGE_SECONDS * TICKS_PER_SECOND) {
+          overlay_message_seconds * TICKS_PER_SECOND) {
       overlay_hide_message();
   }
 }
@@ -523,6 +524,10 @@ static int message_y(void) {
 }
 
 void overlay_show_message(const char *text) {
+  overlay_show_message_for(text, MESSAGE_SECONDS);
+}
+
+void overlay_show_message_for(const char *text, int seconds) {
   if (!overlay_buf) return;
 
   if (overlay_message_enabled) {
@@ -536,6 +541,7 @@ void overlay_show_message(const char *text) {
   ui_draw_text_buf(overlay_message, x + FONT_ADVANCE, message_y() + SCALE_XY,
                    FG_COLOR, overlay_buf, overlay_buf_pitch, SCALE_XY);
   overlay_message_start = circle_get_ticks();
+  overlay_message_seconds = seconds;
   overlay_message_enabled = 1;
   overlay_dirty = 1;
 }

@@ -89,7 +89,8 @@ static void to_info(const char *name, const struct stat *st, sd_info *info) {
 sd_file *sd_open(const char *path, int mode) {
   char p[1024];
   full(path, p, sizeof(p));
-  const char *how = mode == SD_WRITE ? "wb" : mode == SD_APPEND ? "ab" : "rb";
+  const char *how = mode == SD_WRITE ? "wb" : mode == SD_APPEND ? "ab"
+                    : mode == SD_CREATE ? "wbx" : "rb";
   FILE *f = fopen(p, how);
   if (f == NULL) {
     return NULL;

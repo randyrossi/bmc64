@@ -60,6 +60,7 @@
 #include "menu_pi45.h"
 #endif
 #include "menu_profiles.h"
+#include "menu_screen_capture.h"
 #include "machine_signal.h"
 #include "../../src/profiles/profiles.h"
 #include "overlay.h"
@@ -73,7 +74,7 @@
 
 extern void reboot(void);
 
-#define VERSION_STRING "5.6.0"
+#define VERSION_STRING "5.6.1"
 
 #ifdef RASPI_LITE
 #define VARIANT_STRING "-Lite"
@@ -3997,7 +3998,7 @@ void emu_get_usb_pref(int device, int *usb_pref_dst, int *x_axis, int *y_axis,
 
 // KEEP in sync with kernel.cpp, kbd.c, menu_usb.c
 static void set_hotkey_choices(struct menu_item *item) {
-  item->num_choices = 16;
+  item->num_choices = 17;
   strcpy(item->choices[HOTKEY_CHOICE_NONE], function_to_string(BTN_ASSIGN_UNDEF));
   strcpy(item->choices[HOTKEY_CHOICE_MENU], function_to_string(BTN_ASSIGN_MENU));
   strcpy(item->choices[HOTKEY_CHOICE_WARP], function_to_string(BTN_ASSIGN_WARP));
@@ -4014,6 +4015,7 @@ static void set_hotkey_choices(struct menu_item *item) {
   strcpy(item->choices[HOTKEY_CHOICE_PIP_SWAP], function_to_string(BTN_ASSIGN_PIP_SWAP));
   strcpy(item->choices[HOTKEY_CHOICE_40_80_COLUMN], function_to_string(BTN_ASSIGN_40_80_COLUMN));
   strcpy(item->choices[HOTKEY_CHOICE_FLUSH_DISK], function_to_string(BTN_ASSIGN_FLUSH_DISK));
+  strcpy(item->choices[HOTKEY_CHOICE_SCREEN_CAPTURE], function_to_string(BTN_ASSIGN_SCREEN_CAPTURE));
   item->choice_ints[HOTKEY_CHOICE_NONE] = BTN_ASSIGN_UNDEF;
   item->choice_ints[HOTKEY_CHOICE_MENU] = BTN_ASSIGN_MENU;
   item->choice_ints[HOTKEY_CHOICE_WARP] = BTN_ASSIGN_WARP;
@@ -4030,6 +4032,7 @@ static void set_hotkey_choices(struct menu_item *item) {
   item->choice_ints[HOTKEY_CHOICE_PIP_SWAP] = BTN_ASSIGN_PIP_SWAP;
   item->choice_ints[HOTKEY_CHOICE_40_80_COLUMN] = BTN_ASSIGN_40_80_COLUMN;
   item->choice_ints[HOTKEY_CHOICE_FLUSH_DISK] = BTN_ASSIGN_FLUSH_DISK;
+  item->choice_ints[HOTKEY_CHOICE_SCREEN_CAPTURE] = BTN_ASSIGN_SCREEN_CAPTURE;
 
   if (emux_machine_class == BMC64_MACHINE_CLASS_VIC20) {
      item->choice_disabled[HOTKEY_CHOICE_SWAP_PORTS] = 1;
@@ -4854,7 +4857,7 @@ void build_menu(struct menu_item *root) {
 
   child = hotkey_cf1_item =
       ui_menu_add_multiple_choice(MENU_HOTKEY_CF1, parent, "C= + F1 Hotkey");
-  child->value = HOTKEY_CHOICE_NONE;
+  child->value = HOTKEY_CHOICE_SCREEN_CAPTURE;
   set_hotkey_choices(hotkey_cf1_item);
   child = hotkey_cf3_item =
       ui_menu_add_multiple_choice(MENU_HOTKEY_CF3, parent, "C= + F3 Hotkey");
@@ -4871,7 +4874,7 @@ void build_menu(struct menu_item *root) {
   child = hotkey_tf1_item =
       ui_menu_add_multiple_choice(MENU_HOTKEY_TF1, parent,
          "CTRL + F1 Hotkey");
-  child->value = HOTKEY_CHOICE_NONE;
+  child->value = HOTKEY_CHOICE_SCREEN_CAPTURE;
   set_hotkey_choices(hotkey_tf1_item);
   child = hotkey_tf3_item =
       ui_menu_add_multiple_choice(MENU_HOTKEY_TF3, parent,
@@ -5313,6 +5316,9 @@ void menu_quick_func(int button_assignment) {
     c40_80_column_item->value = 1 - c40_80_column_item->value;
     menu_value_changed(c40_80_column_item);
     break;
+  case BTN_ASSIGN_SCREEN_CAPTURE:
+    menu_screen_capture(NULL);
+    break;
   default:
     break;
   }
@@ -5320,6 +5326,24 @@ void menu_quick_func(int button_assignment) {
 
 int emu_get_gpio_config() {
   return gpio_config_item->choice_ints[gpio_config_item->value];
+}
+
+// The display to capture: on a C128 the one chosen in Active Display; side
+// by side, the VIC-II (left), and picture in picture, the full screen one.
+int menu_active_display_layer(void) {
+  // The items don't exist until the menu is built.
+  if (emux_machine_class != BMC64_MACHINE_CLASS_C128 ||
+      active_display_item == NULL || pip_swapped_item == NULL) {
+    return FB_LAYER_VIC;
+  }
+  switch (active_display_item->value) {
+  case MENU_ACTIVE_DISPLAY_VDC:
+    return FB_LAYER_VDC;
+  case MENU_ACTIVE_DISPLAY_PIP:
+    return pip_swapped_item->value ? FB_LAYER_VDC : FB_LAYER_VIC;
+  default:
+    return FB_LAYER_VIC;
+  }
 }
 
 int emu_get_num_joysticks(void) {
@@ -5395,6 +5419,8 @@ const char* function_to_string(int button_func) {
        return "Virtual Keyboard";
     case BTN_ASSIGN_FLUSH_DISK:
        return "Flush Disks";
+    case BTN_ASSIGN_SCREEN_CAPTURE:
+       return "Screen Capture";
     default:
        return "Unknown";
   }

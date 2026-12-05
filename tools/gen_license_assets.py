@@ -39,6 +39,7 @@ LICENSE_COPIES = {
     "dotconf.txt": "third_party/plus4emu/licenses/LICENSE.dotconf",
     "libsndfile-interface.txt": "third_party/plus4emu/licenses/LICENSE.libsndfile",
     "zlib.txt": "third_party/zlib/LICENSE",
+    "libpng.txt": "third_party/libpng/LICENSE",
     "Bescii-CC0.txt": "tools/font_gen/LICENSE-Bescii.txt",
     "newlib.txt": "third_party/circle-stdlib/libs/circle-newlib/COPYING.NEWLIB",
     "libgloss.txt": "third_party/circle-stdlib/libs/circle-newlib/COPYING.LIBGLOSS",

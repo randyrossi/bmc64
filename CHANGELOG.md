@@ -1,3 +1,10 @@
+## 5.6.1
+  * Add PNG screen captures, saved in `screencaptures/<machine>/` on the SD card, ported from [BMA800XL](https://github.com/aminch/bma800xl)
+  * Add *Screen Capture* function, which can be assigned to a hotkey, USB button or GPIO pin; C= + F1 and CTRL + F1 are the default
+  * Show an on-screen message with the saved filename when a screen capture is taken
+  * Add *Take Screen Capture* to the WebUI dashboard
+  * Add **Screen Captures** page to the WebUI to browse, preview, download and delete screen captures, with **List** and **Gallery** views
+
 ## 5.6.0
   * Move Pi4/5 support to GA
   * Add *8580 Digi Boost* SID model to OSD menu #427

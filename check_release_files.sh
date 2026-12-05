@@ -34,6 +34,7 @@ REQUIRED_FILES=(
     "licenses/dotconf.txt"
     "licenses/libsndfile-interface.txt"
     "licenses/zlib.txt"
+    "licenses/libpng.txt"
     "licenses/crt-pi.txt"
     "licenses/Linux-V3D.txt"
     "licenses/Mesa-MIT.txt"

@@ -240,6 +240,11 @@ const char *emux_get_disk_name(int unit) {
   return file_system_get_disk_name(unit);
 }
 
+const char *emux_get_tape_name(void) {
+  const char *name = tape_get_file_name();
+  return name != NULL && name[0] != '\0' ? name : NULL;
+}
+
 void emux_detach_cart(int bank) {
   // Ignore bank for vice
   cartridge_detach_image(CARTRIDGE_NONE);

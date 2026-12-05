@@ -31,7 +31,8 @@
 // POST /api/fs/upload, POST /api/fs/save, POST /api/fs/delete,
 // POST /api/fs/mkdir, POST /api/fs/rename, POST /api/fs/autostart,
 // POST /api/drive/attach, POST /api/drive/detach, POST /api/cart/detach,
-// GET /api/profiles/files, POST /api/profiles/start, POST /api/webui/disable.
+// GET /api/profiles/files, POST /api/profiles/start, POST /api/webui/disable,
+// POST /api/screen-capture.
 // docs/API.md is the contract for all of them; WEBUI_API_VERSION below says
 // when it changes incompatibly.
 //
@@ -48,6 +49,7 @@
 #include "webui_http.h"
 #include "webui_machine.h"
 #include "webui_profiles.h"
+#include "webui_screen_capture.h"
 #include "../profiles/profiles.h"
 
 #include <circle/bcmpropertytags.h>
@@ -778,6 +780,17 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
                  (unsigned) strlen(ok));
     CLogger::Get()->Write(WEBUI_LOG, LogNotice,
                           "Hard reset requested via web UI");
+    return FALSE;
+  }
+
+  if (is_post && strcmp(target, "/api/screen-capture") == 0) {
+    // Writes a file to the card, so it gets the same cross-site protection
+    // as /api/fs/save.
+    if (!HasHeader(request, "x-bmc64-web:")) {
+      SendText(socket, 403, "Forbidden", "missing X-BMC64-Web header\n");
+      return FALSE;
+    }
+    WebUiScreenCapture(socket);
     return FALSE;
   }
 
