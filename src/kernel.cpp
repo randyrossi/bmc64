@@ -269,6 +269,12 @@ void circle_set_src_rect_fbl(int layer, int x, int y, int w, int h) {
   static_kernel->circle_set_src_rect_fbl(layer, x,y,w,h);
 }
 
+int circle_get_frame_fbl(int layer, const uint8_t **pixels, int *pitch,
+                         int *bytes_per_pixel, int *width, int *height) {
+  return static_kernel->circle_get_frame_fbl(layer, pixels, pitch,
+                                             bytes_per_pixel, width, height);
+}
+
 void circle_set_valign_fbl(int layer, int align, int padding) {
   static_kernel->circle_set_valign_fbl(layer, align, padding);
 }
@@ -522,6 +528,7 @@ static void exec_button_func(int button_func, int is_press, int is_ui) {
      case BTN_ASSIGN_40_80_COLUMN:
      case BTN_ASSIGN_VKBD_TOGGLE:
      case BTN_ASSIGN_FLUSH_DISK:
+     case BTN_ASSIGN_SCREEN_CAPTURE:
        if (is_press) {
           emu_quick_func_interrupt(button_func);
        }
@@ -1887,6 +1894,13 @@ void CKernel::circle_set_center_offset(int layer, int cx, int cy) {
 
 void CKernel::circle_set_src_rect_fbl(int layer, int x, int y, int w, int h) {
   fbl[layer].SetSrcRect(x,y,w,h);
+}
+
+int CKernel::circle_get_frame_fbl(int layer, const uint8_t **pixels,
+                                  int *pitch, int *bytes_per_pixel,
+                                  int *width, int *height) {
+  return fbl[layer].GetSourceFrame(pixels, pitch, bytes_per_pixel, width,
+                                   height);
 }
 
 void CKernel::circle_set_valign_fbl(int layer, int align, int padding) {

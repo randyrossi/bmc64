@@ -177,7 +177,7 @@ The updater (see [UPDATING.md](UPDATING.md)) is configured by *updater.cfg* in t
 | --- | --- |
 | `on` | The updater in BMC64 and the Web UI's Update page. |
 | `kernel_only` | The updater in BMC64 only, with no Update page: an update is just a release zip copied to the card as `bmc64-update.zip`, which BMC64 applies at boot. |
-| `off` | No updater: `src/update/` and zlib are left out and `bmc64-update.zip` is ignored. There is no Update page, releases get no `bmc64-manifest.txt`, and `make_all.sh` skips the updater's tests and its check for new releases. |
+| `off` | No updater: `src/update/` and zlib's decompression are left out and `bmc64-update.zip` is ignored. There is no Update page, releases get no `bmc64-manifest.txt`, and `make_all.sh` skips the updater's tests and its check for new releases. |
 
 **To remove the updater completely, delete *updater.cfg*.** No file is the same as `updater = off`.
 
@@ -235,7 +235,7 @@ For more on the package and its manifest see [tools/update/GEN_UPDATE_MANIFEST.m
 ----
 ## Dependencies
 
-These are the git hashes for the repos under circle-stdlib this project is known to work with. BMC64 follows the submodule revisions pinned by circle-stdlib. After pulling a BMC64 update that moves circle-stdlib, run `git submodule update --init --recursive`. If the patches don't apply successfully, reset the repos using "git reset HASH --hard" in the following directories:
+These are the git hashes for the repos under circle-stdlib this project is known to work with. BMC64 follows the submodule revisions pinned by circle-stdlib. After pulling a BMC64 update that moves circle-stdlib, or adds a submodule (libpng, `third_party/libpng`, for screen captures), run `git submodule update --init --recursive`. If the patches don't apply successfully, reset the repos using "git reset HASH --hard" in the following directories:
 
 * circle-stdlib: 4fbab627a86f2bfba1697c1b4d3f310c48be27aa (v21)
 * libs/circle: 7a81e1b480fe7d19fc1fc695b89bff0a0848f44b (tag Step51.1.1)

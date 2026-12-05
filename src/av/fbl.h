@@ -83,6 +83,11 @@ public:
   void UpdatePalette();
 
   void SetSrcRect(int x, int y, int w, int h);
+
+  // The picture as it is shown before scaling: the source region of the
+  // frame buffer, for screen captures. False if nothing is allocated.
+  bool GetSourceFrame(const uint8_t **pixels, int *pitch,
+                      int *bytes_per_pixel, int *width, int *height);
   void SetStretch(double hstretch, double vstretch, int hintstr, int vintstr, int use_hintstr,
                   int use_vintstr);
   void SetCenterOffset(int cx, int cy);

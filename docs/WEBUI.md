@@ -42,6 +42,13 @@ images are written out, then the Raspberry Pi halts. Once its screen goes
 blank it is safe to remove power. The page then stays offline: the Web UI
 cannot start BMC64 again, so switch its power off and on, then reload the page.
 
+### Take Screen Capture
+
+Saves the emulator's picture as a PNG in `screencaptures/<machine>/` on the
+SD card, like the *Screen Capture* function (see the
+[User Guide](USER_GUIDE.md#screen-captures)), and shows the filename with a
+link to the **Screen Captures** page.
+
 ### Hard Reset
 
 Resets the emulated machine only. BMC64 itself
@@ -146,6 +153,23 @@ Actions button always fits.
   (VICE's *reset on cartridge change* setting). Only `.crt` files work; raw
   8K/16K/Ultimax images need their type chosen in the emulator's menu. There
   is no detach here yet, so use the menu's *Detach cartridge*.
+
+### Screen Captures
+
+The PNG screen captures in `screencaptures/<machine>/`, starting with the
+running machine's; the **Machine** list shows the other machines' folders
+once there are any. Use the list and grid icons to switch between **List**
+and **Gallery** views; your browser remembers the choice. In **List**, click
+**Name** or **Modified** to sort and in **Gallery**, or on a phone, use
+**Sort by**. Filenames sort Z–A by default, so the newest capture comes
+first. **Gallery** shows 10 screen captures per page, with page controls
+below the images.
+
+Select a filename in **List** or a thumbnail in **Gallery** to open a
+full-size preview; click outside it or choose **Close** to dismiss it. Use
+**Actions** in **List**, or the buttons in **Gallery**, to download or delete
+a screen capture. Captures taken before the Pi's clock was set (no network
+time) may have no date and sorting by filename uses the capture number instead.
 
 ### Update
 
@@ -258,6 +282,7 @@ source files live in `src/webui/assets/`:
 | `js/util.js` | DOM lookup, number formatting, path helpers |
 | `js/dashboard.js` | dashboard, status polling, hardware / storage meters, reboot / reset / disable |
 | `js/files.js` | file browser: list, upload, download, delete, run |
+| `js/screen-captures.js` | the Screen Captures page: list, gallery, preview, download, delete |
 | `js/editor.js` | overlay editor for the config files and BASIC listings |
 | `js/basic.js` | C64 BASIC V2 tokeniser and detokeniser (listing <-> PRG); tested in `tools/webui_test/` |
 | `update/update.js` | the Update page: release list, zip checks, upload of `bmc64-update.zip` |
@@ -321,6 +346,7 @@ warning and does not stop the server starting.
 | `POST /api/fs/rename` | renames a real file or folder in place (same rules as `mkdir`; `to=` is the new bare name); `GET /api/fs/list` marks the entries the device would refuse to rename or delete with `"protected": true` |
 | `POST /api/reboot`, `POST /api/shutdown` | logs and does nothing (same required `X-BMC64-Web` header as the device) |
 | `POST /api/reset` | logs and does nothing |
+| `POST /api/screen-capture` | saves a made-up 384x272 C64 picture as the next numbered PNG in `--root`'s `screencaptures/C64/` (same required `X-BMC64-Web` header as the device) |
 | `POST /api/drive/attach`, `POST /api/drive/detach` | records the disk (the file must exist under `--root`) and shows it in `drives` of `/api/status`; same `unit` rules and required `X-BMC64-Web` header as the device |
 | `POST /api/cart/detach` | forgets the cartridge a `.crt` autostart recorded, so `cart` in `/api/status` is empty again (same required `X-BMC64-Web` header as the device) |
 | `POST /api/webui/disable` | actually stops the dev server, like the device |

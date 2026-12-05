@@ -60,6 +60,14 @@ export const reboot = () => post("/api/reboot", { headers: WEB_HEADER });
 export const shutdown = () => post("/api/shutdown", { headers: WEB_HEADER });
 export const hardReset = () => post("/api/reset");
 export const disableWebUi = () => post("/api/webui/disable");
+// Saves a screen capture on the card; resolves to
+// { vol, path, name } once it is written.
+export async function takeScreenCapture() {
+  const r = await check(await fetch("/api/screen-capture", {
+    method: "POST", headers: WEB_HEADER,
+  }));
+  return r.json();
+}
 
 // Every profile file's text in one go: { vol, folder, ids, truncated,
 // files: { path: text } } (webui_profiles.h).

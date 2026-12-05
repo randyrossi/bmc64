@@ -48,6 +48,7 @@
 #include "menu_timing.h"
 #include "menu_power.h"
 #include "menu_profiles.h"
+#include "menu_screen_capture.h"
 #include "overlay.h"
 #include "menu_switch.h"
 
@@ -942,6 +943,7 @@ static void refresh_media_names(void) {
 void ui_handle_toggle_or_quick_func() {
   menu_profiles_check_delayed_autostart();
   overlay_check_network_address();
+  menu_screen_capture_poll();
   if (--media_names_countdown <= 0) {
     media_names_countdown = MEDIA_NAME_REFRESH_FRAMES;
     refresh_media_names();

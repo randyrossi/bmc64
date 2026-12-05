@@ -1217,6 +1217,27 @@ void FrameBufferLayer::SetSrcRect(int x, int y, int w, int h) {
   }
 }
 
+bool FrameBufferLayer::GetSourceFrame(const uint8_t **pixels, int *pitch,
+                                      int *bytes_per_pixel, int *width,
+                                      int *height) {
+  if (!allocated_ || pixels_ == nullptr) {
+    return false;
+  }
+  int x = src_x_ < 0 ? 0 : src_x_;
+  int y = src_y_ < 0 ? 0 : src_y_;
+  int w = x + src_w_ > fb_width_ ? fb_width_ - x : src_w_;
+  int h = y + src_h_ > fb_height_ ? fb_height_ - y : src_h_;
+  if (w <= 0 || h <= 0) {
+    return false;
+  }
+  *pixels = pixels_ + y * fb_pitch_ + x * bytes_per_pixel_;
+  *pitch = fb_pitch_;
+  *bytes_per_pixel = bytes_per_pixel_;
+  *width = w;
+  *height = h;
+  return true;
+}
+
 // Set horizontal/vertical multipliers
 void FrameBufferLayer::SetStretch(double hstretch, double vstretch, int hintstr, int vintstr, int use_hintstr, int use_vintstr) {
   if (hstretch == 0 || vstretch == 0) {

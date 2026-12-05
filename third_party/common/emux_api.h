@@ -264,6 +264,9 @@ int emux_attach_tape_image(char *filename);
 // Detach a tape image.
 void emux_detach_tape(void);
 
+// The path of the attached tape image, or NULL if none. Main loop only.
+const char *emux_get_tape_name(void);
+
 // Attach a cart image
 // Return negative on error.
 int emux_attach_cart(int bank, char *filename);
@@ -278,6 +281,11 @@ void emux_detach_cart(int bank);
 // several slots), or NULL if none, or if this machine can't say. Main loop
 // only.
 const char *emux_get_cart_name(void);
+
+// The display palette (after the color settings) of an indexed FB_LAYER_*
+// layer as RGB triplets, for screen captures. Returns the number of entries
+// written (at most max_entries), or -1 if the layer has no palette.
+int emux_get_display_palette(int layer, uint8_t *rgb, int max_entries);
 
 // Reset machine
 void emux_reset(int isSoft);

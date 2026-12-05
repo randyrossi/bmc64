@@ -25,7 +25,10 @@ This folder contains license texts and notices for included software.
   libsndfile-interface.txt
                         Notice for Plus4Emu's libsndfile interface.
                         BMC64 uses a local stub, not full libsndfile.
-  zlib.txt              zlib decompression code used by the updater.
+  zlib.txt              zlib compression (screen captures) and
+                        decompression (the updater).
+  libpng.txt            libpng, for PNG screen captures (PNG Reference
+                        Library License version 2).
   crt-pi.txt            davej's CRT shader notice.
   Linux-V3D.txt         Notices of the Linux V3D and BCM2835 power driver
                         files the Raspberry Pi 4 and 5 GPU driver adapts.

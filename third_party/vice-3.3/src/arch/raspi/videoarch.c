@@ -159,6 +159,24 @@ int video_canvas_set_palette(struct video_canvas_s *canvas, palette_t *p) {
   circle_update_palette_fbl(layer);
 }
 
+int emux_get_display_palette(int layer, uint8_t *rgb, int max_entries) {
+  struct video_canvas_s *canvas =
+      layer == FB_LAYER_VDC ? vdc_canvas : layer == FB_LAYER_VIC ? vic_canvas
+                                                                 : NULL;
+  if (canvas == NULL || canvas->palette == NULL) {
+    return -1;
+  }
+  palette_t *p = canvas->palette;
+  int n = (int)p->num_entries < max_entries ? (int)p->num_entries
+                                            : max_entries;
+  for (int i = 0; i < n; i++) {
+    rgb[i * 3] = p->entries[i].red;
+    rgb[i * 3 + 1] = p->entries[i].green;
+    rgb[i * 3 + 2] = p->entries[i].blue;
+  }
+  return n;
+}
+
 static void check_dimensions(struct video_canvas_s* canvas,
                              int canvas_index,
                              int fb_width, int fb_height,

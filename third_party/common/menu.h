@@ -39,7 +39,7 @@
 #define RASPI_MENU_H
 
 // Make sure does not exceed max choices in ui.h
-#define NUM_BUTTON_ASSIGNMENTS 31
+#define NUM_BUTTON_ASSIGNMENTS 32
 
 // Never used as values. Can be reorged.
 typedef enum {
@@ -656,6 +656,7 @@ typedef enum {
    HOTKEY_CHOICE_PIP_SWAP,
    HOTKEY_CHOICE_40_80_COLUMN,
    HOTKEY_CHOICE_FLUSH_DISK,
+   HOTKEY_CHOICE_SCREEN_CAPTURE,
 } HotKeyChoice;
 
 enum {
@@ -758,6 +759,8 @@ void menu_about_to_deactivate(void);
 void menu_update_network_status(void);
 
 void menu_quick_func(int button_assignment);
+// FB_LAYER_VIC, or on a C128 the layer of the active display.
+int menu_active_display_layer(void);
 // Autostart a file on the main loop (see emu_autostart_interrupt).
 void menu_autostart(const char *path);
 // Attach or detach a disk, or detach the cartridge, on the main loop (see

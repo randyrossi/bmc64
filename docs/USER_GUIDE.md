@@ -69,6 +69,7 @@ This guide covers installing, configuring, and using BMC64, including machine se
 - [CPU Temperature](#cpu-temperature)
 - [Profiles](#profiles)
 - [Reboot and Shut Down](#reboot-and-shut-down)
+- [Screen Captures](#screen-captures)
 - [Boot Options](#boot-options)
 - [Networking Support](#networking-support)
 - [Web UI](#web-ui)
@@ -796,6 +797,7 @@ Change PIP Location | Moves PIP Location | USB, GPIO, Hotkey (C128 Only)
 Swap PIP | Swaps PIP Displays | USB, GPIO, Hotkey (C128 Only)
 40/80 Column | Toggles 40/80 Column Key | USB, GPIO, Hotkey (C128 Only)
 Virtual Kbd | Toggles Virtual Keyboard | USB, GPIO
+Screen Capture | Saves a PNG [screen capture](#screen-captures) | USB, GPIO, HotKey
 
 Custom defined keys (1-6) can be defined in the usb gamepad configuration screen.
 The Tape/Cart OSD functions display a dialog with access to some common functions without pausing emulation.
@@ -1065,6 +1067,32 @@ little power but is not off. On these boards, briefly connecting GPIO3
 (header pin 5) to ground should start a shut down Pi again. GPIO3 is also an
 input in some BMC64 GPIO configurations, so check yours before wiring a
 button to it.
+
+# Screen Captures
+
+BMC64 can save the emulator's picture as a PNG on the SD card. Assign the
+**Screen Capture** function to a hotkey, USB button or GPIO pin (see
+[USB Button / Hotkey Function Mapping](#usb-button--hotkey-function-mapping)).
+By default it is on C= + F1 and CTRL + F1 (LeftControl + F1 or Tab + F1 on
+a PC keyboard). The [Web UI](#web-ui) has a
+**Take Screen Capture** button too, and a **Screen Captures** page to browse,
+download and delete them.
+
+Screen captures are saved in `screencaptures/` on the SD card, in a folder
+for each machine: `C64`, `C128`, `VIC20`, `PLUS4` (both Plus/4 emulators) or
+`PET`. Names start with a sequence number, followed by the name of the
+attached cartridge, else the disk in drive 8, else the tape, for example
+`screencaptures/C64/000001-impossible-mission.png`. With nothing attached,
+the machine's name is used instead (`000002-c64.png`). After a reboot,
+numbering carries on after the highest number in the folder.
+
+A short message on screen shows the saved filename, or reports a failure.
+The PNG has the picture as it is shown, with the border trimmed as set in
+the video options, but at the emulator's own resolution: without scaling,
+the CRT shader, the status bar or on-screen messages. On a C128 it is the
+active display (the VIC-II when they are side by side, and the full screen
+one with picture in picture). Emulation pauses briefly while the file is
+written.
 
 # Boot Options
 

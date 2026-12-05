@@ -104,6 +104,8 @@ sd_file *sd_open(const char *path, int mode) {
     fa = FA_WRITE | FA_CREATE_ALWAYS;
   } else if (mode == SD_APPEND) {
     fa = FA_WRITE | FA_OPEN_APPEND;
+  } else if (mode == SD_CREATE) {
+    fa = FA_WRITE | FA_CREATE_NEW;
   }
   if (f_open(&f->fil, p, fa) != FR_OK) {
     free(f);

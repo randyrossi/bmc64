@@ -85,6 +85,14 @@ then
        exit 1
 fi
 
+# The screen capture filename tests must pass. Built with the PC's C
+# compiler, like the keyboard tests.
+if ! "$SRC_DIR/tools/screen_capture_test/run_tests.sh"
+then
+       echo "Screen capture tests failed." >&2
+       exit 1
+fi
+
 CIRCLE_PUBLIC_INCLUDES="-I$CIRCLE_HOME/include -I$CIRCLE_HOME/libs/circle/include -I$CIRCLE_HOME/libs/circle/addon"
 
 if ! command -v flex >/dev/null 2>&1

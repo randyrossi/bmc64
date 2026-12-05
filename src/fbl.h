@@ -90,6 +90,11 @@ public:
   // on the next call to Show()
   void SetSrcRect(int x, int y, int w, int h);
 
+  // The picture as it is shown before scaling: the source region of the
+  // frame buffer, for screen captures. False if nothing is allocated.
+  bool GetSourceFrame(const uint8_t **pixels, int *pitch,
+                      int *bytes_per_pixel, int *width, int *height);
+
   // The amount to stretch to vertical and horizontal dimensions
   // If hstretch is positive, the src region height is scaled up to the
   // height of the frame buffer * vstretch, the width is then determined by

@@ -86,6 +86,7 @@ result, for example `drives` after attaching a disk.
 | `POST /api/drive/detach` | header | Detach a drive's disk image *(since 5.5.4)* |
 | `POST /api/cart/detach` | header | Detach the cartridge *(since 5.5.4)* |
 | `POST /api/reset` | | Hard reset the emulated machine |
+| `POST /api/screen-capture` | header | Save a PNG screen capture *(since 5.6.1)* |
 | `POST /api/reboot` | header | Restart BMC64 |
 | `POST /api/shutdown` | header | Power off |
 | `GET /api/profiles/files` | | All profile files in one reply |
@@ -266,6 +267,22 @@ answer is `501`. Queued: `202`. Errors: `503` as for attach.
 ### POST /api/reset
 
 Hard resets the emulated machine; BMC64 itself keeps running. Queued: `202`.
+
+### POST /api/screen-capture *(header, since 5.6.1)*
+
+Saves the emulator's picture, as it is shown on screen but before scaling, as
+a PNG in `/screencaptures/<machine>/` on the SD card (`C64`, `C128`, `VIC20`,
+`PLUS4` or `PET`), like the *Screen Capture* function. On a C128 it is the
+active display. Unlike the queued calls, this one waits for the file (up to
+5 seconds) and answers `200` with where it is:
+
+```json
+{"ok": true, "vol": "SD", "path": "/screencaptures/C64/000001-c64.png",
+ "name": "000001-c64.png"}
+```
+
+Errors: `409` while another screen capture is being taken, `500` if it could
+not be saved (the log says why), `504` if the emulator didn't take it in time.
 
 ### POST /api/reboot, POST /api/shutdown *(header)*
 

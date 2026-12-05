@@ -23,22 +23,26 @@ EXTRAINCLUDE += $(APP_INCLUDES)
 
 OBJS	= src/main.o src/kernel.o src/new_io.o src/io_stats_bench.o src/perf_stats_env.o src/vicesound.o src/vicesoundbasedevice.o src/bmcmodem.o \
 		  src/viceoptions.o src/viceapp.o src/vice_network.o src/network_time_sync.o src/fbl.o src/crt_pi_idx.o src/crt_pi_rgb.o \
-				  src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o src/webui/webui_machine.o src/webui/webui_profiles.o src/webui/webui_assets.o src/keyboard/keyboard_router.o \
+				  src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o src/webui/webui_machine.o src/webui/webui_profiles.o src/webui/webui_screen_capture.o src/webui/webui_assets.o src/keyboard/keyboard_router.o \
 				  src/keyboard/keyboard_layout.o src/keyboard/layout_us.o src/keyboard/layout_uk.o src/keyboard/layout_no.o \
 				  src/keyboard/layout_fr.o src/keyboard/layout_de.o src/keyboard/layout_latam.o src/keyboard/layout_c64.o src/keyboard/layout_positional.o src/keyboard/layout_maxi.o \
 				  src/profiles/profile_store.o src/profiles/profile_boot.o src/profiles/profile_machine.o \
 				  src/profiles/profile_kv.o src/profiles/profile_summary.o src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o \
 				  src/power/power.o src/gpio/machine_signal.o
 
-# The updater (src/update/, with zlib) is built in when updater.cfg says
-# updater = on or kernel_only; otherwise a stub whose two entry points do
-# nothing.
+# PNG screen captures (src/screen_capture/, with libpng and zlib's
+# compression). Its rules must not become the default goal.
+include src/screen_capture/screen_capture.mk
+.DEFAULT_GOAL :=
+OBJS	+= $(SCREEN_CAPTURE_OBJS)
+
+# The updater (src/update/, with zlib's decompression) is built in when
+# updater.cfg says updater = on or kernel_only; otherwise a stub whose two
+# entry points do nothing.
 UPDATER_KERNEL := $(shell python3 tools/update/updater_cfg.py kernel 2>/dev/null)
 UPDATER_OBJS = src/update/update_boot.o src/update/update_view.o src/update/update_host.o \
 		  src/update/update_apply.o src/update/update_plan.o src/update/update_manifest.o \
-		  src/update/update_zip.o src/update/update_hash.o \
-		  third_party/zlib/inflate.o third_party/zlib/inftrees.o third_party/zlib/inffast.o \
-		  third_party/zlib/zutil.o third_party/zlib/crc32.o third_party/zlib/adler32.o
+		  src/update/update_zip.o src/update/update_hash.o $(ZLIB_INFLATE)
 ifeq ($(UPDATER_KERNEL),yes)
 OBJS	+= $(UPDATER_OBJS)
 else
@@ -57,8 +61,8 @@ include src/pi45/pi45.mk
 include $(CIRCLEHOME)/Rules.mk
 
 CFLAGS += $(APP_INCLUDES) -D $(MACHINE_CLASS)
-# zlib (third_party/zlib, decompression for the updater) without its gz* file
-# functions; the updater supplies zalloc/zfree.
+# zlib (third_party/zlib) without its gz* file functions; libpng and the
+# updater supply zalloc/zfree.
 CFLAGS += -DZ_SOLO
 CPPFLAGS += $(APP_INCLUDES) -D $(MACHINE_CLASS) -fno-exceptions -fno-rtti
 
@@ -129,6 +133,20 @@ $(PROFILES_TEST_STAMP): $(PROFILES_TEST_SRCS)
 
 src/profiles/profile_store.o: $(PROFILES_TEST_STAMP)
 
+SCREEN_CAPTURE_TEST_CC ?= cc
+SCREEN_CAPTURE_TEST_STAMP = build/.screen_capture_tests.stamp
+SCREEN_CAPTURE_TEST_BIN = build/.screen_capture_name_test
+SCREEN_CAPTURE_TEST_SRCS = tools/screen_capture_test/screen_capture_name_test.c \
+					 tools/screen_capture_test/run_tests.sh src/screen_capture/screen_capture_name.c \
+					 src/screen_capture/screen_capture_name.h
+
+$(SCREEN_CAPTURE_TEST_STAMP): $(SCREEN_CAPTURE_TEST_SRCS)
+	@echo "  TEST  screen capture"
+	@SCREEN_CAPTURE_TEST_CC=$(SCREEN_CAPTURE_TEST_CC) tools/screen_capture_test/run_tests.sh
+	@mkdir -p $(dir $@) && touch $@
+
+src/screen_capture/screen_capture_name.o: $(SCREEN_CAPTURE_TEST_STAMP)
+
 FILTERED_CIRCLE_NEWLIB = libcirclenewlib-bmc64.a
 
 $(FILTERED_CIRCLE_NEWLIB): $(NEWLIBDIR)/lib/libcirclenewlib.a
@@ -142,8 +160,10 @@ EXTRACLEAN += $(OBJS) $(DEPS)
 # previous machine build cannot link against a differently configured Circle.
 EXTRACLEAN += src/plus4emulatorcore.o src/viceemulatorcore.o
 EXTRACLEAN += $(UPDATER_OBJS) src/update/update_stub.o
+EXTRACLEAN += $(PNG_CONF)
 EXTRACLEAN += $(KEYBOARD_TEST_STAMP) $(KEYBOARD_TEST_BIN)
 EXTRACLEAN += $(PROFILES_TEST_STAMP) $(PROFILES_TEST_BIN)
+EXTRACLEAN += $(SCREEN_CAPTURE_TEST_STAMP) $(SCREEN_CAPTURE_TEST_BIN)
 
 $(TARGET).img: $(FILTERED_CIRCLE_NEWLIB)
 

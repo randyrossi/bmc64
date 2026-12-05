@@ -181,6 +181,7 @@ int circle_scan_wifi_access_points(struct wifi_access_point *access_points,
 #define BTN_ASSIGN_VKBD_TOGGLE 28
 #define BTN_ASSIGN_RESET_MENU 29
 #define BTN_ASSIGN_FLUSH_DISK 30
+#define BTN_ASSIGN_SCREEN_CAPTURE 31
 
 // These are intermediate values not meant to
 // be directly assigned to buttons. Never used as
@@ -281,6 +282,10 @@ extern void circle_set_palette32_fbl(int layer, uint8_t index, uint32_t argb);
 extern void circle_update_palette_fbl(int layer);
 extern void circle_set_stretch_fbl(int layer, double hstretch, double vstretch, int hintstr, int vintstr, int use_hintstr, int use_vintstr);
 extern void circle_set_src_rect_fbl(int layer, int x, int y, int w, int h);
+// The layer's picture before scaling (its source region), for screen
+// captures. Returns 0 if the layer has none.
+extern int circle_get_frame_fbl(int layer, const uint8_t **pixels, int *pitch,
+                                int *bytes_per_pixel, int *width, int *height);
 extern void circle_set_center_offset(int layer, int cx, int cy);
 extern void circle_set_valign_fbl(int layer, int align, int padding);
 extern void circle_set_halign_fbl(int layer, int align, int padding);

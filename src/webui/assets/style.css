@@ -341,6 +341,88 @@ a:hover { text-decoration: underline; }
 
 /* the table keeps its natural width; on a narrow screen it scrolls instead of widening the page */
 .fb-scroll { overflow-x: auto; }
+
+/* the Screen Captures page */
+#capture-refresh { margin-left: auto; }
+.capture-view-toggle { display: inline-flex; }
+.capture-view-toggle .btn { padding: 6px 9px; }
+.capture-view-toggle .btn:first-child { border-radius: 7px 0 0 7px; }
+.capture-view-toggle .btn:last-child { border-radius: 0 7px 7px 0; border-left: 0; }
+.capture-view-toggle .btn[aria-pressed="true"] { background: var(--grad); color: #fff; }
+.capture-view-toggle .btn:focus-visible { position: relative; z-index: 1; }
+.capture-view-toggle svg { display: block; width: 16px; height: 16px; }
+#capture-machine[hidden] { display: none; }
+#capture-pages { justify-content: center; margin: 16px 0 0; }
+#capture-pages[hidden] { display: none; }
+.capture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.capture-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.capture-thumbnail { width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.capture-thumbnail img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--bg);
+  image-rendering: pixelated;
+}
+.capture-grid time { color: var(--muted); font-size: 12.5px; }
+.capture-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.capture-card-actions a { text-decoration: none; }
+.capture-delete { color: var(--red); }
+#capture-preview {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  /* Sized to the capture so it shows at full resolution (C128 VDC captures
+     are over 800 pixels wide), limited only by the window. */
+  width: fit-content;
+  min-width: min(320px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  color: var(--fg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#capture-preview::backdrop { background: rgba(0, 0, 0, 0.65); }
+#capture-preview-name { display: block; overflow-wrap: anywhere; text-transform: none; }
+#capture-preview-status:empty { display: none; }
+#capture-image {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: calc(100vh - 150px);
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#capture-image[hidden] { display: none; }
+.capture-preview-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.capture-preview-actions a { text-decoration: none; }
+.capture-name {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--blue);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.capture-name:hover { text-decoration: underline; }
 .fb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .fb-table th {
   text-align: left;
@@ -367,6 +449,7 @@ a:hover { text-decoration: underline; }
 .fb-sort-h::after { content: attr(data-arrow); margin-left: 4px; font-size: 9px; }
 /* The phone's sort choice; on a wider screen the column headers do it. */
 .fb-sort-pick { display: none; }
+.fb-sort-pick.capture-sort-visible { display: inline-block; }
 .fb-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); }
 .fb-table tr:hover td { background: rgba(255, 255, 255, 0.025); }
 .col-size { text-align: right; white-space: nowrap; }

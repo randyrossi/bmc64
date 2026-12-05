@@ -268,6 +268,7 @@ static void add_button_choices(struct menu_item *tmp_item) {
   strcpy(tmp_item->choices[BTN_ASSIGN_40_80_COLUMN], function_to_string(BTN_ASSIGN_40_80_COLUMN));
   strcpy(tmp_item->choices[BTN_ASSIGN_VKBD_TOGGLE], function_to_string(BTN_ASSIGN_VKBD_TOGGLE));
   strcpy(tmp_item->choices[BTN_ASSIGN_FLUSH_DISK], function_to_string(BTN_ASSIGN_FLUSH_DISK));
+  strcpy(tmp_item->choices[BTN_ASSIGN_SCREEN_CAPTURE], function_to_string(BTN_ASSIGN_SCREEN_CAPTURE));
 
   char scratch[32];
   for (int n = 0; n < 6; n++) {
