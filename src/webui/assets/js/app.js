@@ -29,6 +29,7 @@
 //   editor.js     overlay editor for config files and BASIC listings
 //   profiles.js   the Profiles page (profiles_data.js reads the files)
 //   basic.js      C64 BASIC V2 tokeniser / detokeniser (listing <-> PRG)
+//   snow.js       snow and a Santa hat from 19 to 31 December
 //   ../update/    the Update page (release check, upload of bmc64-update.zip)
 //
 
@@ -39,6 +40,7 @@ import { initScreenCaptures, showScreenCaptures, hideScreenCaptures } from "./sc
 import { initEditor } from "./editor.js";
 import { initProfiles, loadProfiles } from "./profiles.js";
 import { loadMachine } from "./machine.js";
+import { initSnow } from "./snow.js";
 import { initUpdate, showUpdate } from "../update/update.js";
 import { UPDATER } from "../update/settings.js";
 
@@ -84,6 +86,7 @@ initFiles();
 initScreenCaptures();
 initEditor();
 initProfiles();
+initSnow();
 // The Update page is left out when updater.cfg turns it off.
 if (UPDATER.enabled) {
   initUpdate($("view-update"));
