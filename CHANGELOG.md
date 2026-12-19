@@ -1,3 +1,7 @@
+## 5.6.2
+  * Web UI upload progress is now shown in a card in the sidebar
+  * All Web UI pop-ups now share one look
+
 ## 5.6.1
   * Add PNG screen captures, saved in `screencaptures/<machine>/` on the SD card, ported from [BMA800XL](https://github.com/aminch/bma800xl)
   * Add *Screen Capture* function, which can be assigned to a hotkey, USB button or GPIO pin; C= + F1 and CTRL + F1 are the default

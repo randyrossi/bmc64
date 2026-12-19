@@ -544,13 +544,20 @@ async function renameEntry(path, name) {
 
 // ---- upload ----
 
+// The sidebar's upload card: the file, how far it has got, and where to.
+function showProgress(file, frac) {
+  const pct = Math.round(frac * 100);
+  $("fb-up-bar").style.width = pct + "%";
+  $("fb-up-progress").setAttribute("aria-valuenow", pct);
+  $("fb-up-size").textContent = fmtBytes(file.size * frac) + " of " + fmtBytes(file.size);
+  $("fb-up-pct").textContent = pct + "%";
+}
+
 function uploadOne(file, overwrite) {
+  showProgress(file, 0);
   return api.upload(fbVol, normPath(fbPath + "/" + file.name), file, {
     overwrite,
-    onProgress: (frac) => {
-      $("fb-status").textContent =
-        "Uploading " + file.name + " — " + Math.round(frac * 100) + "%";
-    },
+    onProgress: (frac) => showProgress(file, frac),
   });
 }
 
@@ -572,7 +579,7 @@ async function uploadWithRetry(file, overwrite) {
 }
 
 // Disables both ways in (the Upload… button and the sidebar drop zone)
-// while an upload runs.
+// while an upload runs; the upload card takes the drop zone's place.
 let uploading = false;
 
 function setUploading(busy) {
@@ -580,7 +587,8 @@ function setUploading(busy) {
   $("fb-upload").disabled = busy;
   $("fb-drop-file").disabled = busy;
   $("fb-upload-btn").classList.toggle("disabled", busy);
-  $("fb-drop").classList.toggle("disabled", busy);
+  $("fb-drop").classList.toggle("busy", busy);
+  $("fb-upcard").hidden = !busy;
   $("fb-upload").value = "";
   $("fb-drop-file").value = "";
 }
@@ -600,11 +608,15 @@ async function uploadFiles(fileList) {
   }
   const overwriteNames = new Set(clashes.map((f) => f.name));
 
+  $("fb-up-dest").textContent = $("fb-drop-dest").textContent;
   setUploading(true);
   $("fb-status").className = "msg";
   let done = 0;
   let skipped = 0;
-  for (const f of files) {
+  for (const [i, f] of files.entries()) {
+    $("fb-up-name").textContent = f.name;
+    $("fb-up-name").title = f.name;
+    $("fb-up-count").textContent = files.length > 1 ? (i + 1) + " of " + files.length : "";
     try {
       const result = await uploadWithRetry(f, overwriteNames.has(f.name));
       if (result === "skipped") skipped++;

@@ -59,6 +59,13 @@
       <input type="file" id="fb-drop-file" multiple hidden>
       <span>Drop files here to upload to <b id="fb-drop-dest">/</b></span>
     </label>
+    <div class="up-card" id="fb-upcard" role="group" aria-label="Upload" hidden>
+      <div class="up-head"><span>Uploading</span><span id="fb-up-count"></span></div>
+      <div class="up-name" id="fb-up-name"></div>
+      <div class="bar" id="fb-up-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" id="fb-up-bar"></div></div>
+      <div class="up-meta"><span id="fb-up-size"></span><span id="fb-up-pct"></span></div>
+      <div class="up-dest">to <b id="fb-up-dest"></b></div>
+    </div>
     <div class="sys-card">
       <div class="sys-head"><span class="dot" id="sys-dot"></span><span id="sys-state">Connecting…</span></div>
       <dl>

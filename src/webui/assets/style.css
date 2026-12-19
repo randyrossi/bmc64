@@ -151,7 +151,30 @@ a:hover { text-decoration: underline; }
 .side-drop { min-height: 96px; margin: 0 0 8px; font-size: 12.5px; overflow-wrap: anywhere; }
 .side-drop b { color: var(--fg); font-weight: 600; }
 .side-drop[hidden] { display: none; }
-.side-drop.disabled { opacity: 0.4; pointer-events: none; }
+.side-drop.busy { display: none; }
+/* Takes the drop zone's place while files upload, on every page. */
+.up-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 96px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+.up-card[hidden] { display: none; }
+.up-head, .up-meta { display: flex; justify-content: space-between; gap: 8px; }
+.up-head { font-weight: 700; color: var(--blue); }
+.up-head span:last-child { color: var(--muted); font-weight: 600; }
+.up-name { color: var(--fg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up-meta, .up-dest { color: var(--muted); font-variant-numeric: tabular-nums; }
+.up-dest { overflow-wrap: anywhere; }
+.up-dest b { color: var(--fg); font-weight: 600; }
 /* files dragged over the file list itself */
 .fb-card.over { outline: 2px dashed var(--blue); outline-offset: -2px; background: rgba(77, 157, 255, 0.06); }
 
@@ -798,6 +821,7 @@ body.modal-open { overflow: hidden; }
   .nav-drive { padding: 9px 12px; }
   .soon { display: none; }
   .side-drop { display: none; } /* the Upload… button covers narrow screens */
+  .up-card { flex: 1 0 100%; min-height: 0; margin: 4px 0 0; }
   .rainbow { display: none; }
   .main { padding: 16px; }
   .motto { text-align: left; }
