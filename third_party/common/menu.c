@@ -74,7 +74,7 @@
 
 extern void reboot(void);
 
-#define VERSION_STRING "5.6.1"
+#define VERSION_STRING "5.7.0"
 
 #ifdef RASPI_LITE
 #define VARIANT_STRING "-Lite"
