@@ -608,6 +608,38 @@ body.modal-open { overflow: hidden; }
 .btn-primary:hover { border-color: transparent; filter: brightness(1.12); }
 .btn-reboot { border-color: var(--pink); color: var(--pink); font-weight: 600; }
 .btn-reboot:hover { background: rgba(236, 72, 153, 0.14); }
+.btn-danger { background: var(--red); border-color: transparent; color: #fff; font-weight: 600; }
+.btn-danger:hover { border-color: transparent; filter: brightness(1.12); }
+
+/* ---------- pop-ups (popup-dialog.js) ---------- */
+
+/* Every question the web UI asks: in the middle of the window. */
+.popup {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  color: var(--fg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.popup::backdrop { background: rgba(0, 0, 0, 0.65); }
+.popup h2 { display: block; overflow-wrap: anywhere; text-transform: none; }
+.popup-text p { margin: 0 0 8px; color: var(--muted); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.popup-text[hidden], .popup-field[hidden] { display: none; }
+.popup-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; }
+.popup-field input {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 7px 10px;
+}
+.popup-field input:focus { outline: none; border-color: var(--blue); }
+.popup-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
 /* ---------- footer ---------- */
 

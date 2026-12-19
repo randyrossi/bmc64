@@ -28,6 +28,7 @@ import { $, fmtBytes, normPath, parentPath, tableSort } from "./util.js";
 import * as api from "./api.js";
 import { openEditor, openBasicEditor } from "./editor.js";
 import { LOAD_ADDRESS, parsePrg } from "./basic.js";
+import { popup, popupAsk, popupConfirm } from "./popup-dialog.js";
 import { toggleMenu } from "./menu.js";
 import { canRun, hasBasicEditor } from "./machine.js";
 
@@ -377,13 +378,15 @@ async function runFile(path, name) {
 // went in. With no unit, asks for one.
 async function attachFile(path, name, unit) {
   if (unit === undefined) {
-    const input = prompt("Attach “" + name + "” to which drive? (8, 9, 10 or 11)", "9");
-    if (input === null) return;
-    unit = Number(input.trim());
-    if (![8, 9, 10, 11].includes(unit)) {
-      showError("“" + input + "” is not a drive: use 8, 9, 10 or 11.");
-      return;
-    }
+    const { value } = await popup({
+      title: "Attach “" + name + "” to which drive?",
+      buttons: [
+        { label: "Cancel" },
+        ...[8, 9, 10, 11].map((u) => ({ label: String(u), value: u, primary: u === 9 })),
+      ],
+    });
+    if (value === null) return;
+    unit = value;
   }
   $("fb-status").className = "msg";
   $("fb-status").textContent = "Attaching " + name + " to drive " + unit + "…";
@@ -473,11 +476,13 @@ async function savedBasic(result) {
 // ---- delete ----
 
 async function deleteEntry(path, name, isDir) {
-  const question = isDir
-    ? "Delete the folder “" + name + "” and everything in it?\n\n" +
-      "Detach any disk image inside it first. This cannot be undone."
-    : "Delete “" + name + "”?\n\nThis cannot be undone.";
-  if (!confirm(question)) return;
+  const ok = await popupConfirm(isDir
+    ? { title: "Delete the folder “" + name + "” and everything in it?",
+        text: "Detach any disk image inside it first. This cannot be undone.",
+        ok: "Delete", danger: true }
+    : { title: "Delete “" + name + "”?", text: "This cannot be undone.",
+        ok: "Delete", danger: true });
+  if (!ok) return;
   $("fb-status").className = "msg";
   $("fb-status").textContent = "Deleting " + name + "…";
   try {
@@ -501,9 +506,7 @@ function showError(text) {
 }
 
 async function makeFolder() {
-  const input = prompt("New folder name:");
-  if (input === null) return;
-  const name = input.trim();
+  const name = await popupAsk({ title: "New folder", label: "Name", ok: "Create" });
   if (!name) return;
   if (hasSlash(name) || /^\.+$/.test(name)) {
     showError("“" + name + "” is not a valid folder name.");
@@ -522,9 +525,9 @@ async function makeFolder() {
 }
 
 async function renameEntry(path, name) {
-  const input = prompt("Rename “" + name + "” to:", name);
-  if (input === null) return;
-  const newName = input.trim();
+  const newName = await popupAsk({
+    title: "Rename “" + name + "”", label: "New name", value: name, ok: "Rename",
+  });
   if (!newName || newName === name) return;
   if (hasSlash(newName) || /^\.+$/.test(newName)) {
     showError("“" + newName + "” is not a valid name.");
@@ -568,7 +571,10 @@ async function uploadWithRetry(file, overwrite) {
     return "ok";
   } catch (e) {
     if (e.conflict && !overwrite) {
-      if (!confirm("“" + file.name + "” already exists here. Overwrite it?")) {
+      if (!(await popupConfirm({
+        title: "“" + file.name + "” already exists here. Overwrite it?",
+        ok: "Overwrite", cancel: "Skip", danger: true,
+      }))) {
         return "skipped";
       }
       await uploadOne(file, true);
@@ -598,10 +604,12 @@ async function uploadFiles(fileList) {
   if (!files.length || uploading) return;
 
   const clashes = files.filter((f) => fbNames.has(f.name));
-  if (clashes.length && !confirm(
-      "These file" + (clashes.length === 1 ? "" : "s") +
-      " already exist here and will be overwritten:\n\n" +
-      clashes.map((f) => f.name).join("\n") + "\n\nContinue?")) {
+  if (clashes.length && !(await popupConfirm({
+    title: (clashes.length === 1 ? "This file already exists" : "These files already exist") +
+           " here and will be overwritten",
+    text: clashes.map((f) => f.name).join("\n"),
+    ok: "Overwrite", danger: true,
+  }))) {
     $("fb-upload").value = "";
     $("fb-drop-file").value = "";
     return;

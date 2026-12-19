@@ -28,6 +28,7 @@ import { openEditor } from "./editor.js";
 import { filesHash } from "./files.js";
 import { toggleMenu } from "./menu.js";
 import { setMachine } from "./machine.js";
+import { popupAsk, popupConfirm } from "./popup-dialog.js";
 import {
   MAIN_ID, PROFILE_FILES, activeWithout, baseName, cleanName,
   settingsFile, mainFilePath, mainSettingsPath,
@@ -303,15 +304,18 @@ async function startProfile(p, once) {
   const label = machineLabel(p.machine);
   const current = lastState.machine.toLowerCase();
   const otherMachine = target && current && target !== current;
-  let question = once
-    ? "Start “" + p.name + "” once?\n\nBMC64 restarts into it for this " +
-      "session only; your usual profile starts at the next power-on."
-    : "Switch to “" + p.name + "”?\n\nBMC64 restarts into it, and it's " +
-      "used at every power-on from now on.";
+  let text = once
+    ? "BMC64 restarts into it for this session only; your usual profile " +
+      "starts at the next power-on."
+    : "BMC64 restarts into it, and it's used at every power-on from now on.";
   if (otherMachine) {
-    question += "\n\nIt's for the " + label + ", so BMC64 switches machine too.";
+    text += "\n\nIt's for the " + label + ", so BMC64 switches machine too.";
   }
-  if (!confirm(question + "\n\nAnything not saved in the emulator is lost.")) return;
+  if (!(await popupConfirm({
+    title: (once ? "Start “" : "Switch to “") + p.name + (once ? "” once?" : "”?"),
+    text: text + "\n\nAnything not saved in the emulator is lost.",
+    ok: once ? "Start once" : "Switch",
+  }))) return;
 
   let uptime = Infinity;
   try {
@@ -372,7 +376,9 @@ async function waitForRestart(name, uptimeBefore) {
 
 // Like the menu's Rename: only the name changes, not the folder (id).
 async function renameProfile(p) {
-  const input = prompt("Rename “" + p.name + "” to:", p.name);
+  const input = await popupAsk({
+    title: "Rename “" + p.name + "”", label: "New name", value: p.name, ok: "Rename",
+  });
   if (input === null) return;
   const name = cleanName(input);
   if (!name || name === p.name) return;
@@ -396,9 +402,12 @@ async function renameProfile(p) {
 // if nothing else is in it. Also stops BMC64 starting it at power-on.
 async function deleteProfile(p) {
   const powerOn = p.id === lastState.powerOn || p.id === lastState.once;
-  if (!confirm("Delete the profile “" + p.name + "”?\n\n" +
-               (powerOn ? "BMC64 will start Main at power-on instead.\n\n" : "") +
-               "This cannot be undone.")) {
+  if (!(await popupConfirm({
+    title: "Delete the profile “" + p.name + "”?",
+    text: (powerOn ? "BMC64 will start Main at power-on instead.\n\n" : "") +
+          "This cannot be undone.",
+    ok: "Delete", danger: true,
+  }))) {
     return;
   }
   const dir = "/profiles/" + p.id;

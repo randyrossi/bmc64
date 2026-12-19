@@ -25,6 +25,7 @@
 import { $, fmtUptime, fmtKB } from "./util.js";
 import * as api from "./api.js";
 import { machineDisplayName, setMachine, canDetachCart } from "./machine.js";
+import { popupConfirm } from "./popup-dialog.js";
 
 // ---- status polling (polite: back off on failure, pause when hidden) ----
 
@@ -226,8 +227,11 @@ async function detachDrive(unit, button) {
 }
 
 async function detachCart(button, name) {
-  if (!confirm("Detach " + name + "?\n\nThis may reset the " +
-               machineDisplayName() + ".")) return;
+  if (!(await popupConfirm({
+    title: "Detach " + name + "?",
+    text: "This may reset the " + machineDisplayName() + ".",
+    ok: "Detach",
+  }))) return;
   button.disabled = true;
   try {
     await api.detachCart();
@@ -292,15 +296,22 @@ export async function rebootNow() {
 }
 
 async function doReboot() {
-  if (!confirm("Reboot BMC64 now? Any unsaved emulator state will be lost.")) return;
+  if (!(await popupConfirm({
+    title: "Reboot BMC64 now?",
+    text: "Any unsaved emulator state will be lost.",
+    ok: "Reboot",
+  }))) return;
   await rebootNow();
 }
 
 async function doShutdown() {
-  if (!confirm(
-    "Shut down BMC64 now?\n\n" +
-    "Disk images are saved first. Any other unsaved emulator state is lost, " +
-    "and BMC64 stays off until its power is switched off and on again.")) return;
+  if (!(await popupConfirm({
+    title: "Shut down BMC64 now?",
+    text: "Disk images are saved first. Any other unsaved emulator state is lost, " +
+          "and BMC64 stays off until its power is switched off and on again.",
+    ok: "Shut down",
+    danger: true,
+  }))) return;
   for (const id of ["qa-shutdown", "nav-shutdown", "qa-reboot", "nav-reboot"]) {
     $(id).disabled = true;
   }
@@ -329,8 +340,7 @@ async function doShutdown() {
 }
 
 async function doHardReset() {
-  if (!confirm(
-    "Hard reset the emulated machine now?\n\n")) return;
+  if (!(await popupConfirm({ title: "Hard reset the emulated machine now?", ok: "Hard reset" }))) return;
   $("qa-reset").disabled = true;
   $("action-msg").className = "msg";
   $("action-msg").textContent = "Sending hard reset…";
@@ -345,10 +355,13 @@ async function doHardReset() {
 }
 
 async function disableWebUi() {
-  if (!confirm(
-    "Disable the Web UI now?\n\n" +
-    "The server stops immediately. It starts again after the next reboot " +
-    "unless you also turn it off in the Network menu.")) return;
+  if (!(await popupConfirm({
+    title: "Disable the Web UI now?",
+    text: "The server stops immediately. It starts again after the next reboot " +
+          "unless you also turn it off in the Network menu.",
+    ok: "Disable",
+    danger: true,
+  }))) return;
   $("qa-disable").disabled = true;
   $("action-msg").className = "msg";
   $("action-msg").textContent = "Stopping the Web UI…";

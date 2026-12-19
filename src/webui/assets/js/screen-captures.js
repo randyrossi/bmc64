@@ -26,6 +26,7 @@
 import { $, tableSort } from "./util.js";
 import { listDir, downloadUrl, readFile, deleteFile } from "./api.js";
 import { toggleMenu } from "./menu.js";
+import { popupConfirm } from "./popup-dialog.js";
 import { machineName } from "./machine.js";
 
 const ROOT = "/screencaptures";
@@ -189,7 +190,11 @@ function captureDownload(entry) {
 
 async function deleteCapture(entry) {
   const name = entry.name;
-  if (deleting.has(name) || !confirm("Delete “" + name + "”?\n\nThis cannot be undone.")) return;
+  if (deleting.has(name)) return;
+  if (!(await popupConfirm({
+    title: "Delete “" + name + "”?", text: "This cannot be undone.", ok: "Delete", danger: true,
+  }))) return;
+  if (deleting.has(name)) return;
   deleting.add(name);
   status("capture-status", "Deleting " + name + "…");
   try {

@@ -29,6 +29,7 @@
 
 import * as api from "../js/api.js";
 import { fmtBytes } from "../js/util.js";
+import { popupConfirm } from "../js/popup-dialog.js";
 import { sha256Hex } from "./sha256.js";
 import { readZipDirectory, readEntry } from "./zip.js";
 import {
@@ -315,7 +316,11 @@ async function uploadPending() {
 }
 
 async function rebootToUpdate() {
-  if (!confirm("Reboot BMC64 now? After the reboot, BMC64 shows its update view, where you choose which files to replace.")) {
+  if (!(await popupConfirm({
+    title: "Reboot BMC64 now?",
+    text: "After the reboot, BMC64 shows its update view, where you choose which files to replace.",
+    ok: "Reboot",
+  }))) {
     return;
   }
   try {
@@ -327,7 +332,9 @@ async function rebootToUpdate() {
 }
 
 async function removeWaiting() {
-  if (!confirm("Delete bmc64-update.zip from the card?")) return;
+  if (!(await popupConfirm({
+    title: "Delete bmc64-update.zip from the card?", ok: "Delete", danger: true,
+  }))) return;
   try {
     await api.deleteFile(vol, UPDATE_PATH);
   } catch (err) {
